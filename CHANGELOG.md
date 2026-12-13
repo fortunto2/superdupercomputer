@@ -3,9 +3,10 @@
 Format: [Keep a Changelog](https://keepachangelog.com); versions: [SemVer](https://semver.org). The HTTP API
 and the job/result JSON are the public contract; a change to them is a minor bump before 1.0, a major after.
 
-## [Unreleased]
+## [0.1.1] - 2026-12-13
 
 ### Added
+- CITATION.cff and .zenodo.json (author metadata for the Zenodo DOI 10.5281/zenodo.25141248).
 - `duper stop <problem> [--label L]` and `POST /stop`: drop a problem's queued jobs and kill its running
   ones (each worker sees the lease as lost on its next beat). `/cancel` keeps its meaning (queued only).
 

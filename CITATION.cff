@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use SuperDuperComputer in your work, please cite it as below."
+title: "SuperDuperComputer: a job pool for exact search on the computers a family already owns"
+abstract: >-
+  One static binary (duper) turns idle laptops and desktops into a job pool for independent CPU
+  jobs with a checkable answer: a coordinator with leases and a content-addressed blob store,
+  workers that only dial out, a known-answer check per binary on every worker, and an owner-first
+  policy (pause on input, battery, heat or away from home).
+type: software
+authors:
+  - family-names: "Salavatov"
+    given-names: "Rustam"
+    orcid: "https://orcid.org/0009-0002-1620-1897"
+    alias: "fortunto2"
+    affiliation: "SuperDuperAI Corp. (a public benefit corporation), USA"
+repository-code: "https://github.com/fortunto2/superdupercomputer"
+license: MIT
+doi: 10.5281/zenodo.25141248
+keywords:
+  - distributed computing
+  - volunteer computing
+  - job queue
+  - exact search
+  - computer-assisted mathematics

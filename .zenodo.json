@@ -1,0 +1,10 @@
+{
+  "title": "SuperDuperComputer: a job pool for exact search on the computers a family already owns",
+  "upload_type": "software",
+  "creators": [
+    {"name": "Salavatov, Rustam", "orcid": "0009-0002-1620-1897",
+     "affiliation": "SuperDuperAI Corp. (a public benefit corporation), USA"}
+  ],
+  "license": "MIT",
+  "keywords": ["distributed computing", "volunteer computing", "job queue", "exact search", "computer-assisted mathematics"]
+}
