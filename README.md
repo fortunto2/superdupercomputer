@@ -100,6 +100,9 @@ and a **known answer** (the check every worker runs). [docs/adapters.md](docs/ad
 | [HTCondor](https://htcondor.org) | a lab, department or campus pool | it invented desktop cycle scavenging and its policy language does more than ours (START/SUSPEND on keyboard idle, checkpointing, matchmaking), but a pool is several daemons and a config language to learn |
 | [Ray](https://www.ray.io) | Python tasks and actors on a cluster you control, ML | nodes must reach each other; no notion of an owner using the machine |
 | [Dask](https://www.dask.org) | parallel NumPy/pandas on a cluster or one big machine | same: workers are servers, data moves between them |
+| [Kueue](https://lib.rs/crates/kueue) | Rust server/worker job queue for machines that are always yours to use | the closest architecture to ours; no owner policy, no known-answer check, no memory caps |
+| [GNU parallel](https://www.gnu.org/software/parallel/) `--sshlogin` | a one-off batch over machines you can ssh into | needs inbound ssh to every machine and a shell for each run; nothing survives a laptop leaving |
+| [runwhenidle](https://github.com/perk11/runwhenidle) | pausing one long process on your own Linux desktop | the pause part only (X11), no queue |
 
 Non-goals: untrusted workers, jobs that talk to each other, GPU scheduling, big data (blobs live on the
 coordinator's disk and move over one HTTP port), a native Windows worker (run the Linux binary under WSL; the
