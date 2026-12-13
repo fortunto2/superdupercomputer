@@ -108,8 +108,8 @@ for the dashboard. Every machine with the token can submit jobs, and a job runs 
 worker, so the token is as powerful as a shell account on every worker: give it only to machines and people you
 trust with that. A worker runs jobs as its own user, in its own scratch directory; it is not a sandbox.
 
-The coordinator and the workers log job counts, key hashes and timings, never inputs or outputs, and `/status`
-exposes none of them: a pool can work on results that are not public yet. Results are trusted as computed: a
+The coordinator and the workers log job counts, job keys and timings, never inputs or outputs, and `/status`
+exposes no inputs or outputs either (it shows keys and labels as submitted, so keep those opaque): a pool can work on results that are not public yet. Results are trusted as computed: a
 public pool with untrusted workers would need every job computed twice by different workers (a `replicas` field
 and a compare in the coordinator; not built).
 

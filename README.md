@@ -103,8 +103,9 @@ in RAM. Details: [DESIGN.md](DESIGN.md#worker-policy).
 - **The token is a shell account.** Whoever holds it can run any binary on every worker, as the worker's user.
   Use it only among machines and people you trust that much, and keep the coordinator on a LAN or a VPN
   (WireGuard, Tailscale) or behind a TLS tunnel: the protocol is plain HTTP. The worker is not a sandbox.
-- **Quiet by design.** Logs and `/status` carry counts, key hashes and timings, never job inputs or outputs, so
-  a pool can work on results you have not published yet.
+- **Quiet by design.** Logs and `/status` carry counts, job keys, labels and timings, never job inputs or outputs,
+  so a pool can work on results you have not published yet. Keys and labels are shown as you submitted them: make
+  them opaque (a hash) if the names themselves would say too much.
 
 ## Write an adapter
 
