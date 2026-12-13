@@ -158,7 +158,10 @@ fn hostname() -> String {
 fn pcfg(idle: u64, busy_low: bool, home_gw: Option<String>, force: Option<String>) -> policy::Cfg {
     policy::Cfg {
         idle_min: idle,
-        busy_low,
+        // Under WSL a lower priority inside the Linux VM does not yield to Windows programs (the VM's vCPUs run at
+        // normal priority on the host): a user at the keyboard of a home Windows machine still had all its threads busy (13 Dec 2026). There,
+        // an active user pauses the jobs instead.
+        busy_low: busy_low && !policy::is_wsl(),
         home_gw: home_gw.map(|m| policy::norm_mac(&m)),
         force: force
             .map(|f| policy::Mode::parse(&f).unwrap_or_else(|| die(format!("unknown mode {f}")))),

@@ -177,6 +177,12 @@ pub fn guard(
     (m, d)
 }
 
+/// True inside WSL (the kernel release names Microsoft).
+pub fn is_wsl() -> bool {
+    std::fs::read_to_string("/proc/sys/kernel/osrelease")
+        .is_ok_and(|r| r.to_lowercase().contains("microsoft"))
+}
+
 fn sh(cmd: &str, args: &[&str]) -> Option<String> {
     let o = Command::new(cmd).args(args).output().ok()?;
     o.status
