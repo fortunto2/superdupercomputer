@@ -1,0 +1,38 @@
+[package]
+name = "superdupercomputer"
+version = "0.1.0"
+edition = "2021"
+description = "A super-duper computer out of every idle machine you own: a zero-config job pool for exact searches, with an owner-friendly worker policy"
+license = "MIT"
+repository = "https://github.com/fortunto2/superdupercomputer"
+readme = "README.md"
+keywords = ["distributed", "compute", "volunteer-computing", "job-queue", "math"]
+categories = ["command-line-utilities", "science", "concurrency"]
+exclude = ["/.github", "eval.sh", "guard_test.sh"]
+
+[[bin]]
+name = "duper"
+path = "src/main.rs"
+
+[lib]
+name = "duper"
+path = "src/lib.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tiny_http = "0.12"
+ureq = { version = "2.10", default-features = false, features = ["json", "tls"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+# a panicked server thread would leave a half-dead coordinator (poisoned lock); abort instead: systemd or
+# launchd restarts it, and a restart loses nothing (workers re-report their leases)
+panic = "abort"

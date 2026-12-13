@@ -1,0 +1,23 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com); versions: [SemVer](https://semver.org). The HTTP API
+and the job/result JSON are the public contract; a change to them is a minor bump before 1.0, a major after.
+
+## [0.1.0] - unreleased
+
+First public release, extracted from the job pool we run for exact searches at home.
+
+### Added
+- `duper serve`: coordinator with a content-addressed blob store, a job queue with priorities, labels and
+  leases (beat every lease_s/4, expiry after lease_s), idempotent submission by key, results kept until acked,
+  lossless restart (workers re-report held leases), per-worker totals that survive restarts, `/status` JSON.
+- `duper work`: outbound-only worker; known-answer check of every new binary before its first job; one download
+  per blob per worker; owner policy (battery, away from home by gateway MAC, user input, lid shut / login window
+  / locked screen = nobody there, thermal); memory and disk guard with per-job RSS and scratch caps and oom-cap
+  requeue to machines with more RAM; SIGSTOP pause, release after `--release-after`; orphan reaping after a
+  crash; `<cache>/config.json` settings without root.
+- `duper install`: LaunchDaemon (macOS) or systemd unit (Linux) in one sudo command; `--uninstall`.
+- `duper status`, `duper mode`.
+- Toy problem: `examples/primecount.rs` (binary) and `examples/primes.rs` (adapter), pi(N) with known answers.
+- `eval.sh` (end-to-end: kill a worker, restart the coordinator, the answer must still be exact) and
+  `guard_test.sh` (memory guard).
