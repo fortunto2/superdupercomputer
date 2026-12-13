@@ -17,7 +17,8 @@ adapter        the problem's own driver, a client of the coordinator (examples/p
 ```
 
 The coordinator and the worker never parse job inputs or outputs. Everything problem-specific lives in the
-adapter and in the pinned binary the jobs run.
+adapter and in the pinned binary the jobs run. The adapter's generic half (register builds, drive a batch, a
+ledger) is the library module `duper::adapter`.
 
 ## Contract
 
@@ -83,7 +84,7 @@ and anything else is resubmitted by the adapter from its state. Guide: [docs/ada
 | `POST /cancel` `{"problem", "keys"}` | adapter | drop queued jobs (the adapter's budget ran out) |
 | `POST /ack` `{"problem", "keys"}` | adapter | the adapter merged them: the coordinator forgets them |
 | `POST /lease` | worker | `{worker, platform, mode, ram_mb}` -> a job or 204 |
-| `POST /beat` | worker | keeps leases alive; answers lost leases and `lease_s` (the worker beats every lease_s/4). `held` = (lease, job id) pairs: a restarted coordinator re-adopts them and grants no new lease for its first lease_s/2, so a coordinator restart loses nothing (eval run 3) |
+| `POST /beat` | worker | keeps leases alive; answers lost leases and `lease_s` (the worker beats every lease_s/4). `held` = (lease, job id) pairs: a restarted coordinator re-adopts them and, if its state had open jobs, grants no new lease for its first lease_s/2, so a coordinator restart loses nothing (eval run 3) |
 | `POST /done` | worker | `{lease, id, result}`; a result for a key already finished is dropped |
 | `POST /release` | worker | `{lease, id, reason}`: back to the queue at once (paused too long, check failed) |
 | `POST /check` | worker | `{worker, problem, bin, pass, detail}` |

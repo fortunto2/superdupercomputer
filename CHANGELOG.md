@@ -20,6 +20,10 @@ First public release, extracted from the job pool we run for exact searches at h
 - `duper status` (JSON), `duper top` (live terminal dashboard: done %, computers and busy slots, jobs/h and
   time left measured from the workers' totals, one row per machine, the queue by label), `duper mode`.
 - `Job: Default`, so an adapter writes only the fields it cares about.
+- `duper::adapter`: `bins` (a problem's builds from a directory), `drive` (submit, merge, ack, retry, deadline
+  for one batch of jobs) and `Ledger` (an append-only state for adapters without their own format).
+- A coordinator whose state has no open job leases at once; the `lease_s/2` wait applies only to a restart
+  with open jobs, whose leases may still be running on workers.
 - Toy problem: `examples/primecount.rs` (binary) and `examples/primes.rs` (adapter), pi(N) with known answers.
 - `eval.sh` (end-to-end: kill a worker, restart the coordinator, the answer must still be exact) and
   `guard_test.sh` (memory guard).

@@ -53,9 +53,12 @@ B=$!
 PIDS+=("$B")
 killed=0
 for _ in $(seq 1 600); do
-  if [ -s "$W/st2/done.jsonl" ] && pgrep -P "$W1" > /dev/null; then
-    echo "killing w1 (pid $W1) with children: $(pgrep -P "$W1" | tr '\n' ' ')"
-    kill -9 "$W1"; killed=1; break
+  # one pgrep right before the kill: a job seen earlier may have finished since (the kill then tests nothing)
+  kids=$(pgrep -P "$W1" | tr '\n' ' ')
+  if [ -s "$W/st2/done.jsonl" ] && [ -n "$kids" ]; then
+    kill -9 "$W1"; killed=1
+    echo "killed w1 (pid $W1) holding jobs: $kids"
+    break
   fi
   sleep 0.05
 done
@@ -66,7 +69,9 @@ wait "$B"
 cat "$W/run2.txt"
 t2=$(date +%s)
 grep -q PASS "$W/run2.txt" || { echo "FAIL run 2"; ok=1; }
-echo "requeued leases: $(grep -c expired "$W/serve.log")"
+rq=$(grep -c expired "$W/serve.log")
+echo "requeued leases: $rq"
+[ "$rq" -ge 1 ] || { echo "FAIL run 2: no lease requeued, so the kill hit no running job"; ok=1; }
 
 echo "== run 3: coordinator restarted mid-run"
 e0=$(grep -c expired "$W/serve.log"); l0=$(cat "$W"/w*.log | grep -c ' lost')

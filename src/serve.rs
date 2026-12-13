@@ -43,6 +43,9 @@ struct Q {
     seq: u64,
     next_lease: u64,
     started: f64,
+    /// no new lease before this (unix s): a restart waits for the old leases to come back with the beats.
+    /// 0 when the state had no open job, so nothing can be leased elsewhere (a fresh pool starts at once).
+    grace_until: f64,
 }
 
 fn wjson(p: &Path, v: &impl serde::Serialize) {
@@ -66,6 +69,7 @@ impl Q {
             seq: 0,
             next_lease: (now_s() as u64) << 16, // leases of an earlier run never collide
             started: now_s(),
+            grace_until: 0.0,
         };
         for f in fs::read_dir(dir.join("problems")).unwrap().flatten() {
             if let Ok(p) = serde_json::from_slice::<Problem>(&fs::read(f.path()).unwrap()) {
@@ -128,6 +132,9 @@ impl Q {
                     w.cpu_s = cpu_s;
                 }
             }
+        }
+        if !q.jobs.is_empty() {
+            q.grace_until = q.started + lease_s as f64 / 2.0;
         }
         q
     }
@@ -213,9 +220,9 @@ impl Q {
         if r.ram_mb > 0 {
             w.beat.ram_mb = r.ram_mb;
         }
-        // just restarted: leases of the previous process come back with the workers' next beats (every lease_s/4);
-        // granting new ones before that could hand a running job to a second worker
-        if now_s() - self.started < self.lease_s as f64 / 2.0 {
+        // just restarted with open jobs: leases of the previous process come back with the workers' next beats
+        // (every lease_s/4); granting new ones before that could hand a running job to a second worker
+        if now_s() < self.grace_until {
             return None;
         }
         let checks = w.checks.clone();

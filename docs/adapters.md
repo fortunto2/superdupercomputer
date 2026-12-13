@@ -23,11 +23,13 @@ The thing every worker runs. Rules:
 ## 2. Register the problem
 
 ```rust
+use duper::adapter::{self, Drive, Ledger, Outcome};
 let c = duper::Client::new(&server, &duper::token(None)?);
-let sha = c.put_blob(&std::fs::read("primecount")?)?;           // uploaded once, content-addressed
+// this machine's build, plus primecount-<platform> files in a directory for the other platforms
+let bins = adapter::bins(&c, Path::new("primecount"), Some(Path::new("dist")), "primecount")?;
 c.put_problem(&duper::Problem {
     id: "primes".into(),
-    bins: [(duper::platform(), sha)].into(),
+    bins,
     check: duper::Check { argv: vec!["{bin}".into(), "check".into()], timeout_s: 60 },
 })?;
 ```
@@ -36,17 +38,25 @@ Registering is idempotent; a new binary is a new sha, and every worker checks it
 
 ## 3. The four functions
 
-**split(state) -> jobs.** Everything your state says is still missing, as jobs with stable keys. Submit all of
-them every time you start: a key that is already queued, leased or finished is not added twice.
+**split(state) -> jobs.** Everything your state says is still missing, as jobs with stable keys. Hand all of them
+to `adapter::drive` every time you start: a key that is already queued, leased or finished is not added twice, and
+results that finished while the adapter was away are picked up.
+
+**merge(result) -> state.** The closure you give `drive`: write the result into your state and say `Merged`, or
+say `Failed(why)`. `drive` acks after the closure returns, so a crash between the two delivers the result again:
+merge must be idempotent. An adapter with no state format of its own uses `Ledger`, an append-only JSON-lines
+file of merged keys whose `record` ignores a key it already has.
 
 ```rust
-let missing: Vec<duper::Job> = ranges.iter().filter(|r| !done.contains_key(&key(r))).map(job).collect();
-c.submit(&missing)?;
+let mut ledger = Ledger::open(&state.join("done.jsonl"))?;
+let missing: Vec<Job> = all_jobs().into_iter().filter(|j| !ledger.has(&j.key)).collect();
+let left = adapter::drive(&c, &Drive { retries: 1, ..Drive::new("primes") }, missing, |f| {
+    match parse(&f.result) {
+        Some(v) if f.result.exit == 0 => { ledger.record(&f.key, v).unwrap(); Outcome::Merged }
+        _ => Outcome::Failed(format!("exit {}", f.result.exit)),
+    }
+})?;   // keys that failed out or were open at the deadline
 ```
-
-**merge(result) -> state.** Poll `results`, write each one into your own state (append-only and flushed), and only
-then `ack` it. If you crash between the write and the ack, the result is delivered again: make merge idempotent
-(the toy ignores a key it already has).
 
 **done/verify(state).** Whether the state is complete, and whether it is right. The toy compares the sum with a
 table of known pi(10^k); a real problem re-checks its certificate, recounts, or compares with a slower method on
@@ -54,11 +64,14 @@ a sample.
 
 **known answer.** The binary's check mode above.
 
-## 4. Failures
+## 4. Failures and deadlines
 
-A result with `exit != 0` or a `killed` reason is still a result: ack it, then decide. The toy resubmits once and
-stops on a second failure. `killed: "oom-cap"` never reaches you: the coordinator requeues those itself with a
-bigger memory cap. `killed: "disk-cap"` does: the job wrote more than `max_tmp_mb` to its scratch dir.
+A result with `exit != 0` or a `killed` reason is still a result: your merge says `Failed`, and `drive` submits it
+again up to `Drive::retries` times, then returns its key. `killed: "oom-cap"` never reaches you: the coordinator
+requeues those itself with a bigger memory cap. `killed: "disk-cap"` does: the job wrote more than `max_tmp_mb`
+to its scratch dir. With `Drive::deadline` set, the jobs still open at that moment are cancelled and returned:
+your state keeps them as missing for the next run. Coordinator errors (a restart, a network blip) are retried
+every second.
 
 ## 5. Sizing jobs
 
@@ -72,6 +85,6 @@ bigger memory cap. `killed: "disk-cap"` does: the job wrote more than `max_tmp_m
 
 - [ ] the binary has a check mode with a known answer, and it fails when the binary is wrong
 - [ ] keys are stable across restarts of the adapter
-- [ ] merge writes before it acks, and ignores a key it already has
+- [ ] merge writes before it says `Merged`, and ignores a key it already has
 - [ ] verify recomputes something independent of the workers' word
 - [ ] nothing secret in argv or stdout that you would not want in the coordinator's state directory

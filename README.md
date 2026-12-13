@@ -41,8 +41,8 @@ duper top --server http://<coordinator>:8713      # live dashboard: done, comput
 duper mode                                        # what this machine's policy says right now, and why
 ```
 
-A fresh coordinator hands out its first job after `lease_s/2` (60 s): that is the time workers get to
-re-report what they already hold, which is what makes a coordinator restart lossless.
+A coordinator restarted with open jobs hands out new ones after `lease_s/2` (60 s): that is the time workers
+get to re-report what they already hold, which is what makes a restart lossless. A fresh one starts at once.
 
 ```
 SuperDuperComputer  0.1.0  up 61 s
@@ -107,7 +107,7 @@ in RAM. Details: [DESIGN.md](DESIGN.md#worker-policy).
 An adapter is your problem's driver, a client of the coordinator, with four functions: **split** (the work still
 missing, as jobs), **merge** (write a result into your state, then ack), **done/verify** (complete and correct?)
 and a **known answer** (the check every worker runs). [docs/adapters.md](docs/adapters.md) walks through
-[examples/primes.rs](examples/primes.rs) (about 200 lines, its binary is
+[examples/primes.rs](examples/primes.rs) (about 150 lines on `duper::adapter`, its binary is
 [examples/primecount.rs](examples/primecount.rs)). The HTTP API is small JSON: any language can be an adapter.
 
 ## When to use something else
