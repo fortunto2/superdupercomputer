@@ -63,6 +63,9 @@ queue primes: 74 queued, 3 running, 0 unacked
 `duper status` prints the same data as JSON for your own dashboard.
 `duper stop --server <url> <problem> [--label L]` stops a problem now: its queued jobs are dropped and
 the running ones are killed on every worker within one beat.
+`duper title --server <url> <problem> [--label L] "<title>"` names a campaign for dashboards: `/status` then
+carries, per problem and per label, its title, finished jobs (kept across coordinator restarts), jobs per hour
+over the last 30 min and an ETA. Workers silent for over an hour move to a `gone` list.
 
 To keep a worker running across reboots: `sudo duper install --server http://<coordinator>:8713 --token-file
 token -- --slots 6` (a LaunchDaemon on macOS, a systemd unit on Linux; `--uninstall` removes it).
