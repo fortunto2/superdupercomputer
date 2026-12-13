@@ -217,12 +217,16 @@ impl W {
             j.pgid.store(pid, SeqCst);
             let mark = self.cfg.cache.join("running").join(pid.to_string());
             fs::write(&mark, bin.display().to_string()).ok();
+            // no sleep while the job runs (sleep with the lid shut is the OS's call). Kept and reaped below: a
+            // dropped Child is never waited on, so each job left a zombie caffeinate until the user hit the
+            // per-user process limit (886 zombies on one Mac, fork failures on another, 14 Dec 2026).
             #[cfg(target_os = "macos")]
-            let _ = Command::new("caffeinate")
+            let mut caff = Command::new("caffeinate")
                 .args(["-i", "-w", &pid.to_string()])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
-                .spawn(); // no sleep while the job runs (sleep with the lid shut is the OS's call)
+                .spawn()
+                .ok();
             let t0 = Instant::now();
             let (mut ran, mut last) = (0.0f64, Instant::now());
             let (mut st, mut ru): (libc::c_int, libc::rusage) = (0, unsafe { std::mem::zeroed() });
@@ -244,6 +248,11 @@ impl W {
             };
             j.pgid.store(0, SeqCst);
             kill_group(pid, libc::SIGKILL); // leftovers of the group
+            #[cfg(target_os = "macos")]
+            if let Some(c) = caff.as_mut() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
             let _ = fs::remove_file(&mark);
             let _ = fs::remove_dir_all(&dir);
             let peak_rss_mb = j.peak_mb.load(SeqCst);
