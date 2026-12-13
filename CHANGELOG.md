@@ -3,7 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com); versions: [SemVer](https://semver.org). The HTTP API
 and the job/result JSON are the public contract; a change to them is a minor bump before 1.0, a major after.
 
-## [0.1.0] - unreleased
+## [Unreleased]
+
+### Added
+- `duper stop <problem> [--label L]` and `POST /stop`: drop a problem's queued jobs and kill its running
+  ones (each worker sees the lease as lost on its next beat). `/cancel` keeps its meaning (queued only).
+
+## [0.1.0] - 2026-12-13
 
 First public release, extracted from the job pool we run for exact searches at home.
 

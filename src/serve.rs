@@ -620,6 +620,25 @@ fn handle(q: &Mutex<Q>, token: &str, mut req: Request) {
             }
             reply(req, 200, json!({"ok": true}))
         }
+        // stop a whole problem (or one label of it) now: queued jobs are dropped and running ones too, so each
+        // worker sees its lease as lost on its next beat and kills the job (the `duper stop` command)
+        (Method::Post, "/stop") => {
+            let v = jv();
+            let p = v["problem"].as_str().unwrap_or("").to_string();
+            let label = v["label"].as_str().map(str::to_string);
+            let ids: Vec<(String, bool)> = g
+                .jobs
+                .iter()
+                .filter(|(_, j)| j.job.problem == p && label.as_ref().is_none_or(|l| *l == j.job.label))
+                .map(|(id, j)| (id.clone(), j.lease.is_some()))
+                .collect();
+            let running = ids.iter().filter(|(_, r)| *r).count();
+            for (id, _) in &ids {
+                g.jobs.remove(id);
+                let _ = fs::remove_file(g.job_path(&p, id));
+            }
+            reply(req, 200, json!({"ok": true, "stopped": ids.len(), "running": running}))
+        }
         (Method::Post, "/lease") => match serde_json::from_slice::<LeaseReq>(&body) {
             Ok(r) => match g.lease(&r) {
                 Some(l) => reply(req, 200, serde_json::to_value(l).unwrap()),

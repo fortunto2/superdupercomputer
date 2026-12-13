@@ -104,6 +104,18 @@ enum Cmd {
         #[arg(long)]
         token_file: Option<PathBuf>,
     },
+    /// Stop a problem now: drop its queued jobs and kill its running ones on every worker (within one beat, 30 s)
+    Stop {
+        #[arg(long)]
+        server: String,
+        #[arg(long)]
+        token_file: Option<PathBuf>,
+        /// the problem to stop, as `duper status` lists it
+        problem: String,
+        /// only the jobs with this label (e.g. one cell of the search)
+        #[arg(long)]
+        label: Option<String>,
+    },
     /// The coordinator's /status as a live terminal dashboard (Ctrl-C to quit)
     Top {
         #[arg(long)]
@@ -228,6 +240,18 @@ fn main() {
             let t = duper::token(token_file.as_deref()).unwrap_or_else(|e| die(e));
             match duper::Client::new(&server, &t).status() {
                 Ok(v) => println!("{}", serde_json::to_string_pretty(&v).unwrap()),
+                Err(e) => die(e),
+            }
+        }
+        Cmd::Stop {
+            server,
+            token_file,
+            problem,
+            label,
+        } => {
+            let t = duper::token(token_file.as_deref()).unwrap_or_else(|e| die(e));
+            match duper::Client::new(&server, &t).stop(&problem, label.as_deref()) {
+                Ok((n, r)) => println!("{problem}: {n} jobs stopped ({r} running, killed on the workers' next beat)"),
                 Err(e) => die(e),
             }
         }

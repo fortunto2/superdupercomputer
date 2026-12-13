@@ -59,6 +59,8 @@ queue primes: 74 queued, 3 running, 0 unacked
 ```
 
 `duper status` prints the same data as JSON for your own dashboard.
+`duper stop --server <url> <problem> [--label L]` stops a problem now: its queued jobs are dropped and
+the running ones are killed on every worker within one beat.
 
 To keep a worker running across reboots: `sudo duper install --server http://<coordinator>:8713 --token-file
 token -- --slots 6` (a LaunchDaemon on macOS, a systemd unit on Linux; `--uninstall` removes it).
