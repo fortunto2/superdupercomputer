@@ -148,8 +148,9 @@ Release binaries (CI builds the same on a `v*` tag, see `.github/workflows/relea
 | Windows x86_64 | `cargo build --release --target x86_64-pc-windows-msvc` (coordinator and `status`; workers run the Linux binary under WSL) |
 
 Job binaries built for static Linux should not use musl's own `malloc`: it is slow under many threads
-and allocation-heavy loops. One of our kernels ran 2.85x slower as a musl static binary than the same
-source against glibc (86.5 s vs 30.3 s, identical output). Two lines fix it:
+and allocation-heavy loops. One of our kernels, with ~100 copies running on one 384-thread box, took
+58-68 s as a musl static binary against 33 s with mimalloc (identical output); alone on a small box the
+gap was 5%. Two lines fix it:
 
 ```toml
 [target.'cfg(target_env = "musl")'.dependencies]
