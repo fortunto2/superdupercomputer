@@ -8,7 +8,7 @@
 # Env: N=100000000 CHUNK=2500000 SLOTS=2
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-cargo build --release --examples --manifest-path "$HERE/Cargo.toml" -q || exit 1
+cargo build --release --bins --examples --manifest-path "$HERE/Cargo.toml" -q || exit 1
 T="${CARGO_TARGET_DIR:-$HERE/target}/release"
 DUPER="$T/duper"
 PRIMES="$T/examples/primes"

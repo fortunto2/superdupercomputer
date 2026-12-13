@@ -299,8 +299,20 @@ impl Client {
     /// running ones on their next beat. Returns (stopped, of them running).
     pub fn stop(&self, problem: &str, label: Option<&str>) -> R<(u64, u64)> {
         let body = serde_json::json!({"problem": problem, "label": label});
-        let v: serde_json::Value = self.post("/stop", &body)?.into_json().map_err(|e| e.to_string())?;
-        Ok((v["stopped"].as_u64().unwrap_or(0), v["running"].as_u64().unwrap_or(0)))
+        let v: serde_json::Value = self
+            .post("/stop", &body)?
+            .into_json()
+            .map_err(|e| e.to_string())?;
+        Ok((
+            v["stopped"].as_u64().unwrap_or(0),
+            v["running"].as_u64().unwrap_or(0),
+        ))
+    }
+    /// Name a campaign on the dashboard: the problem (label None) or one label of it; "" clears the title.
+    pub fn title(&self, problem: &str, label: Option<&str>, title: &str) -> R<()> {
+        let body =
+            serde_json::json!({"problem": problem, "label": label.unwrap_or(""), "title": title});
+        self.post("/title", &body).map(|_| ())
     }
     /// Drop queued jobs (the adapter gave up on them); leased ones finish and are dropped on arrival.
     pub fn cancel(&self, problem: &str, keys: &[String]) -> R<()> {

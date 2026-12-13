@@ -116,6 +116,19 @@ enum Cmd {
         #[arg(long)]
         label: Option<String>,
     },
+    /// Name a campaign for the dashboard: a problem, or one label of it (e.g. "C45 lower: R0 tail X=1e10")
+    Title {
+        #[arg(long)]
+        server: String,
+        #[arg(long)]
+        token_file: Option<PathBuf>,
+        problem: String,
+        /// the label (as `duper status` lists it); omit to title the whole problem
+        #[arg(long)]
+        label: Option<String>,
+        /// the title; "" clears it
+        title: String,
+    },
     /// The coordinator's /status as a live terminal dashboard (Ctrl-C to quit)
     Top {
         #[arg(long)]
@@ -202,6 +215,10 @@ fn main() {
             let cache = cache.unwrap_or_else(|| {
                 PathBuf::from(std::env::var("HOME").unwrap_or(".".into())).join(".cache/duper")
             });
+            // absolute: jobs run with their scratch dir as cwd, so a relative cache would make `{bin}` unfindable
+            // (seen 2026-12-13: `--cache ./cache` -> every job "spawn: No such file or directory", checks passing)
+            let _ = std::fs::create_dir_all(&cache);
+            let cache = std::path::absolute(&cache).unwrap_or(cache);
             work::run(work::Cfg {
                 server,
                 token,
@@ -254,7 +271,25 @@ fn main() {
         } => {
             let t = duper::token(token_file.as_deref()).unwrap_or_else(|e| die(e));
             match duper::Client::new(&server, &t).stop(&problem, label.as_deref()) {
-                Ok((n, r)) => println!("{problem}: {n} jobs stopped ({r} running, killed on the workers' next beat)"),
+                Ok((n, r)) => println!(
+                    "{problem}: {n} jobs stopped ({r} running, killed on the workers' next beat)"
+                ),
+                Err(e) => die(e),
+            }
+        }
+        Cmd::Title {
+            server,
+            token_file,
+            problem,
+            label,
+            title,
+        } => {
+            let t = duper::token(token_file.as_deref()).unwrap_or_else(|e| die(e));
+            match duper::Client::new(&server, &t).title(&problem, label.as_deref(), &title) {
+                Ok(()) => println!(
+                    "{problem}{}: \"{title}\"",
+                    label.map(|l| format!(" / {l}")).unwrap_or_default()
+                ),
                 Err(e) => die(e),
             }
         }

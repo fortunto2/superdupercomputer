@@ -2,7 +2,7 @@
 use duper::*;
 use serde_json::{json, Value};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, VecDeque},
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -17,6 +17,27 @@ struct JobRec {
     lease: Option<(u64, String, Instant)>,
     /// unix time of the current lease (a re-adopted lease counts from the adoption)
     leased_at: f64,
+}
+
+/// A campaign = one (problem, label) pair, or a whole problem (label ""): a human title set by the operator
+/// (`duper title`), finished-job counts that survive restarts, and recent finish times for the rate.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+struct Camp {
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    done: u64,
+    #[serde(skip)]
+    recent: VecDeque<f64>,
+}
+
+/// Window for a campaign's rate (jobs/h) and so its ETA.
+const RATE_WINDOW_S: f64 = 1800.0;
+/// A worker silent this long leaves /status "workers" for the "gone" list (its totals are kept).
+const GONE_S: u64 = 3600;
+
+fn camp_key(problem: &str, label: &str) -> String {
+    format!("{problem}\t{label}")
 }
 
 #[derive(Default)]
@@ -40,6 +61,7 @@ struct Q {
     /// id -> (problem, key, result): finished, not yet acked
     results: HashMap<String, (String, String, JobResult)>,
     workers: BTreeMap<String, WorkerRec>,
+    camps: BTreeMap<String, Camp>,
     seq: u64,
     next_lease: u64,
     started: f64,
@@ -66,6 +88,10 @@ impl Q {
             jobs: HashMap::new(),
             results: HashMap::new(),
             workers: BTreeMap::new(),
+            camps: serde_json::from_slice(
+                &fs::read(dir.join("campaigns.json")).unwrap_or_default(),
+            )
+            .unwrap_or_default(),
             seq: 0,
             next_lease: (now_s() as u64) << 16, // leases of an earlier run never collide
             started: now_s(),
@@ -337,6 +363,19 @@ impl Q {
                 .collect();
             wjson(&self.dir.join("workers.json"), &m);
         }
+        let now = now_s();
+        for label in [j.job.label.as_str(), ""] {
+            let c = self
+                .camps
+                .entry(camp_key(&j.job.problem, label))
+                .or_default();
+            c.done += 1;
+            c.recent.push_back(now);
+            while c.recent.front().is_some_and(|t| now - t > RATE_WINDOW_S) {
+                c.recent.pop_front();
+            }
+        }
+        wjson(&self.dir.join("campaigns.json"), &self.camps);
         let p = self.res_path(&j.job.problem, &d.id);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         wjson(
@@ -388,15 +427,45 @@ impl Q {
                     }
                 }
             }
+            // a titled campaign stays listed after its last job finished (done, 0 left)
+            let prefix = camp_key(id, "");
+            for (k, c) in &self.camps {
+                if let Some(l) = k.strip_prefix(&prefix) {
+                    if !l.is_empty() && !c.title.is_empty() {
+                        labels.entry(l).or_default();
+                    }
+                }
+            }
+            let now = now_s();
+            let camp = |l: &str, left: usize| -> Value {
+                let c = self.camps.get(&camp_key(id, l));
+                let n = c.map_or(0, |c| {
+                    c.recent
+                        .iter()
+                        .filter(|t| now - **t <= RATE_WINDOW_S)
+                        .count()
+                });
+                let rate_h = n as f64 * 3600.0 / RATE_WINDOW_S;
+                json!({"title": c.map_or("", |c| c.title.as_str()), "done": c.map_or(0, |c| c.done),
+                       "rate_h": rate_h,
+                       "eta_s": if rate_h > 0.0 { Some((left as f64 / rate_h * 3600.0) as u64) } else { None }})
+            };
             let labels: serde_json::Map<String, Value> = labels
                 .into_iter()
-                .map(|(l, (q, s, h))| (l.to_string(), json!({"queued": q, "leased": s, "held": h})))
+                .map(|(l, (q, s, h))| {
+                    let mut v = json!({"queued": q, "leased": s, "held": h});
+                    v.as_object_mut()
+                        .unwrap()
+                        .extend(camp(l, q + s).as_object().unwrap().clone());
+                    (l.to_string(), v)
+                })
                 .collect();
-            probs.insert(
-                id.clone(),
-                json!({"queued": queued, "leased": leased, "unacked": finished,
-                       "platforms": p.bins.keys().collect::<Vec<_>>(), "labels": labels}),
-            );
+            let mut v = json!({"queued": queued, "leased": leased, "unacked": finished,
+                               "platforms": p.bins.keys().collect::<Vec<_>>(), "labels": labels});
+            v.as_object_mut()
+                .unwrap()
+                .extend(camp("", queued + leased).as_object().unwrap().clone());
+            probs.insert(id.clone(), v);
         }
         // one row per running job: which machine has it and for how long (keys and labels only, no inputs)
         let mut leases: Vec<Value> = self
@@ -417,7 +486,8 @@ impl Q {
         let ws: Vec<Value> = self
             .workers
             .iter()
-            .filter(|(_, w)| w.seen.is_some()) // totals of a worker not back since the restart: kept, not shown
+            // totals of a worker not back since the restart, or silent over GONE_S: kept, not shown
+            .filter(|(_, w)| w.seen.is_some_and(|t| t.elapsed().as_secs() <= GONE_S))
             .map(|(n, w)| {
                 let leased = self
                     .jobs
@@ -444,9 +514,15 @@ impl Q {
                        "checks": checks})
             })
             .collect();
+        let gone: Vec<&String> = self
+            .workers
+            .iter()
+            .filter(|(_, w)| w.seen.is_some_and(|t| t.elapsed().as_secs() > GONE_S))
+            .map(|(n, _)| n)
+            .collect();
         json!({"pool": "duper", "version": env!("CARGO_PKG_VERSION"), "now": now_s(),
                "up_s": (now_s() - self.started) as u64, "lease_s": self.lease_s,
-               "problems": probs, "workers": ws, "leases": leases})
+               "problems": probs, "workers": ws, "gone": gone, "leases": leases})
     }
 }
 
@@ -622,6 +698,26 @@ fn handle(q: &Mutex<Q>, token: &str, mut req: Request) {
         }
         // stop a whole problem (or one label of it) now: queued jobs are dropped and running ones too, so each
         // worker sees its lease as lost on its next beat and kills the job (the `duper stop` command)
+        (Method::Post, "/title") => {
+            // a human title for a problem or one of its labels (the dashboard's campaign row); "" clears it
+            let v = jv();
+            let (p, l) = (
+                v["problem"].as_str().unwrap_or(""),
+                v["label"].as_str().unwrap_or(""),
+            );
+            if !g.problems.contains_key(p) {
+                return reply(req, 404, json!({"error": "no such problem"}));
+            }
+            let title = v["title"]
+                .as_str()
+                .unwrap_or("")
+                .chars()
+                .take(200)
+                .collect();
+            g.camps.entry(camp_key(p, l)).or_default().title = title;
+            wjson(&g.dir.join("campaigns.json"), &g.camps);
+            reply(req, 200, json!({"ok": true}))
+        }
         (Method::Post, "/stop") => {
             let v = jv();
             let p = v["problem"].as_str().unwrap_or("").to_string();
@@ -629,7 +725,9 @@ fn handle(q: &Mutex<Q>, token: &str, mut req: Request) {
             let ids: Vec<(String, bool)> = g
                 .jobs
                 .iter()
-                .filter(|(_, j)| j.job.problem == p && label.as_ref().is_none_or(|l| *l == j.job.label))
+                .filter(|(_, j)| {
+                    j.job.problem == p && label.as_ref().is_none_or(|l| *l == j.job.label)
+                })
                 .map(|(id, j)| (id.clone(), j.lease.is_some()))
                 .collect();
             let running = ids.iter().filter(|(_, r)| *r).count();
@@ -637,7 +735,11 @@ fn handle(q: &Mutex<Q>, token: &str, mut req: Request) {
                 g.jobs.remove(id);
                 let _ = fs::remove_file(g.job_path(&p, id));
             }
-            reply(req, 200, json!({"ok": true, "stopped": ids.len(), "running": running}))
+            reply(
+                req,
+                200,
+                json!({"ok": true, "stopped": ids.len(), "running": running}),
+            )
         }
         (Method::Post, "/lease") => match serde_json::from_slice::<LeaseReq>(&body) {
             Ok(r) => match g.lease(&r) {
