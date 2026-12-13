@@ -6,6 +6,7 @@ use std::path::PathBuf;
 #[cfg(unix)]
 mod install;
 mod serve;
+mod top;
 #[cfg(unix)]
 mod work;
 
@@ -102,6 +103,19 @@ enum Cmd {
         server: String,
         #[arg(long)]
         token_file: Option<PathBuf>,
+    },
+    /// The coordinator's /status as a live terminal dashboard (Ctrl-C to quit)
+    Top {
+        #[arg(long)]
+        server: String,
+        #[arg(long)]
+        token_file: Option<PathBuf>,
+        /// seconds between refreshes
+        #[arg(long, default_value_t = 5)]
+        every: u64,
+        /// print once and exit (no screen clearing, no colours unless a terminal)
+        #[arg(long)]
+        once: bool,
     },
     /// Print this machine's power mode and why (the worker's policy, no coordinator needed)
     Mode {
@@ -215,6 +229,35 @@ fn main() {
             match duper::Client::new(&server, &t).status() {
                 Ok(v) => println!("{}", serde_json::to_string_pretty(&v).unwrap()),
                 Err(e) => die(e),
+            }
+        }
+        Cmd::Top {
+            server,
+            token_file,
+            every,
+            once,
+        } => {
+            use std::io::IsTerminal;
+            let t = duper::token(token_file.as_deref()).unwrap_or_else(|e| die(e));
+            let c = duper::Client::new(&server, &t);
+            let tty = std::io::stdout().is_terminal();
+            let mut rate = top::Rate::new();
+            loop {
+                let screen = match c.status() {
+                    Ok(s) => {
+                        let r = rate.push(duper::now_s(), top::total_done(&s));
+                        top::render(&s, r, tty)
+                    }
+                    Err(e) if once => die(e),
+                    Err(e) => format!("{server}: {e}\n"),
+                };
+                if once {
+                    print!("{screen}");
+                    break;
+                }
+                print!("\x1b[H\x1b[2J{screen}");
+                let _ = std::io::Write::flush(&mut std::io::stdout());
+                std::thread::sleep(std::time::Duration::from_secs(every.max(1)));
             }
         }
         Cmd::Mode {

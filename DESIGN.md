@@ -12,6 +12,7 @@ Metric the design is judged by: steps for a new machine to join. Target: 2 (copy
 duper serve    coordinator: blob store, job queue with leases, worker registry, /status JSON. Knows no problem.
 duper work     worker: dials out only, leases jobs, runs them under the owner policy, posts results.
 duper status   prints the coordinator's /status (a dashboard reads the same JSON).
+duper top      the same as a live terminal dashboard (done %, computers, speed, machines, queue).
 adapter        the problem's own driver, a client of the coordinator (examples/primes.rs is the toy one).
 ```
 

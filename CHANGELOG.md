@@ -17,7 +17,9 @@ First public release, extracted from the job pool we run for exact searches at h
   requeue to machines with more RAM; SIGSTOP pause, release after `--release-after`; orphan reaping after a
   crash; `<cache>/config.json` settings without root.
 - `duper install`: LaunchDaemon (macOS) or systemd unit (Linux) in one sudo command; `--uninstall`.
-- `duper status`, `duper mode`.
+- `duper status` (JSON), `duper top` (live terminal dashboard: done %, computers and busy slots, jobs/h and
+  time left measured from the workers' totals, one row per machine, the queue by label), `duper mode`.
+- `Job: Default`, so an adapter writes only the fields it cares about.
 - Toy problem: `examples/primecount.rs` (binary) and `examples/primes.rs` (adapter), pi(N) with known answers.
 - `eval.sh` (end-to-end: kill a worker, restart the coordinator, the answer must still be exact) and
   `guard_test.sh` (memory guard).

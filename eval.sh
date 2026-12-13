@@ -9,8 +9,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cargo build --release --examples --manifest-path "$HERE/Cargo.toml" -q || exit 1
-T="$(cargo metadata --format-version 1 --no-deps --manifest-path "$HERE/Cargo.toml" |
-  python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/release"
+T="${CARGO_TARGET_DIR:-$HERE/target}/release"
 DUPER="$T/duper"
 PRIMES="$T/examples/primes"
 N="${N:-100000000}"
@@ -22,13 +21,12 @@ URL="http://127.0.0.1:$PORT"
 export DUPER_TOKEN="eval-$RANDOM$RANDOM"
 mkdir -p "$W"
 PIDS=()
-cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done; }
-trap cleanup EXIT
+trap 'kill "${PIDS[@]}" 2>/dev/null' EXIT
 
 serve() {
   "$DUPER" serve --listen "127.0.0.1:$PORT" --dir "$W/coord" --lease-s 8 2>> "$W/serve.log" &
   SPID=$!
-  PIDS+=($SPID)
+  PIDS+=("$SPID")
   for _ in $(seq 1 100); do curl -s -o /dev/null "$URL/status" && break; sleep 0.1; done
 }
 serve
@@ -36,7 +34,7 @@ worker() {  # name -> pid in $WPID
   "$DUPER" work --server "$URL" --name "$1" --slots "$SLOTS" --cache "$W/cache-$1" --force full --poll 2 \
     --release-after 30 2>> "$W/$1.log" &
   WPID=$!
-  PIDS+=($WPID)
+  PIDS+=("$WPID")
 }
 worker w1; W1=$WPID
 worker w2; W2=$WPID
@@ -52,7 +50,7 @@ grep -q PASS "$W/run1.txt" || { echo "FAIL run 1"; ok=1; }
 echo "== run 2: w1 killed mid-job"
 adapter st2 > "$W/run2.txt" &
 B=$!
-PIDS+=($B)
+PIDS+=("$B")
 killed=0
 for _ in $(seq 1 600); do
   if [ -s "$W/st2/done.jsonl" ] && pgrep -P "$W1" > /dev/null; then
@@ -74,7 +72,7 @@ echo "== run 3: coordinator restarted mid-run"
 e0=$(grep -c expired "$W/serve.log"); l0=$(cat "$W"/w*.log | grep -c ' lost')
 adapter st3 > "$W/run3.txt" &
 B=$!
-PIDS+=($B)
+PIDS+=("$B")
 restarted=0
 for _ in $(seq 1 600); do
   if [ "$(pgrep -P "$W1" | wc -l)" -gt 0 ] && [ "$(pgrep -P "$W2" | wc -l)" -gt 0 ]; then

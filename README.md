@@ -37,9 +37,28 @@ known pi(10^8) = 5761455.
 cargo build --release --examples
 DUPER_TOKEN=... target/release/examples/primes --server http://<coordinator>:8713 --state ./primes-state
 # pi(100000000) = 5761455  known = 5761455  PASS  (40 ranges, 10.6 s)
-duper status --server http://<coordinator>:8713   # workers, modes, queue
+duper top --server http://<coordinator>:8713      # live dashboard: done, computers, speed, machines, queue
 duper mode                                        # what this machine's policy says right now, and why
 ```
+
+A fresh coordinator hands out its first job after `lease_s/2` (60 s): that is the time workers get to
+re-report what they already hold, which is what makes a coordinator restart lossless.
+
+```
+SuperDuperComputer  0.1.0  up 61 s
+
+DONE        23%  █████░░░░░░░░░░░░░░░  23 of 100 jobs
+COMPUTERS 1 of 2  ·  3 of 3 slots busy
+SPEED     2699 jobs/h · ~110 s left
+
+worker                 platform         mode          jobs    done   CPU-h    seen
+attic-linux            macos-aarch64    ac-low         3/3       5     0.0     0 s
+kitchen-mac            macos-aarch64    full           0/2      18     0.0    30 s
+
+queue primes: 74 queued, 3 running, 0 unacked
+```
+
+`duper status` prints the same data as JSON for your own dashboard.
 
 To keep a worker running across reboots: `sudo duper install --server http://<coordinator>:8713 --token-file
 token -- --slots 6` (a LaunchDaemon on macOS, a systemd unit on Linux; `--uninstall` removes it).

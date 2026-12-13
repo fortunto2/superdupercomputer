@@ -59,6 +59,26 @@ fn default_max_output() -> u64 {
     16 << 20
 }
 
+/// `..Default::default()` for an adapter's job: the fields the adapter does not care about at their serde
+/// defaults (a 16 MB stdout cap, priority 0, the worker's memory and disk caps), and a one-hour timeout.
+impl Default for Job {
+    fn default() -> Self {
+        Self {
+            problem: String::new(),
+            key: String::new(),
+            argv: Vec::new(),
+            inputs: BTreeMap::new(),
+            timeout_s: 3600,
+            max_output: default_max_output(),
+            priority: 0,
+            max_rss_mb: 0,
+            max_tmp_mb: 0,
+            min_ram_mb: 0,
+            label: String::new(),
+        }
+    }
+}
+
 /// The output schema, the same for every problem.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct JobResult {
