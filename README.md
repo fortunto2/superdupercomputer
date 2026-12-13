@@ -147,6 +147,21 @@ Release binaries (CI builds the same on a `v*` tag, see `.github/workflows/relea
 | Linux x86_64, static | `rustup target add x86_64-unknown-linux-musl && cargo build --release --target x86_64-unknown-linux-musl` (on macOS: `cargo zigbuild` with the same target) |
 | Windows x86_64 | `cargo build --release --target x86_64-pc-windows-msvc` (coordinator and `status`; workers run the Linux binary under WSL) |
 
+Job binaries built for static Linux should not use musl's own `malloc`: it is slow under many threads
+and allocation-heavy loops. One of our kernels ran 2.85x slower as a musl static binary than the same
+source against glibc (86.5 s vs 30.3 s, identical output). Two lines fix it:
+
+```toml
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", default-features = false }
+```
+
+```rust
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+```
+
 ## Origin
 
 Built at [SuperDuperAI](https://superduperai.co/?src=github-superdupercomputer) for our AI-driven math search: agents propose, exact programs
