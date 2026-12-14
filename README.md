@@ -2,6 +2,8 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25141248.svg)](https://doi.org/10.5281/zenodo.25141248)
 
+Results computed with it, one verify script each: https://github.com/fortunto2/discovery-lab-results
+
 Your family already owns a supercomputer. It is asleep in the bedrooms, on the sofa and under the TV.
 SuperDuperComputer wakes it up while nobody is using it and makes it grind through your exact search: prime
 counts, SAT cubes, graph enumerations, the lemma your AI agent swears is true for every n < 10^9.
