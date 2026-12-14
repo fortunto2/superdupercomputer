@@ -10,6 +10,9 @@ keywords = ["distributed", "compute", "volunteer-computing", "job-queue", "math"
 categories = ["command-line-utilities", "science", "concurrency"]
 exclude = ["/.github", "eval.sh", "guard_test.sh"]
 
+[package.metadata.lab]
+public = true
+
 [[bin]]
 name = "duper"
 path = "src/main.rs"
@@ -29,10 +32,16 @@ ureq = { version = "2.10", default-features = false, features = ["json", "tls"] 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+[workspace]
+members = ["crates/sunflower"]
+resolver = "2"
+
 [profile.release]
 lto = "fat"
 codegen-units = 1
 strip = true
-# a panicked server thread would leave a half-dead coordinator (poisoned lock); abort instead: systemd or
-# launchd restarts it, and a restart loses nothing (workers re-report their leases)
+# a panicked coordinator restarts; state is on disk
 panic = "abort"
+
+[profile.release.package.sunflower]
+overflow-checks = true

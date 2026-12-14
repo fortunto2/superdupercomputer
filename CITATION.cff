@@ -6,6 +6,8 @@ abstract: >-
   jobs with a checkable answer: a coordinator with leases and a content-addressed blob store,
   workers that only dial out, a known-answer check per binary on every worker, and an owner-first
   policy (pause on input, battery, heat or away from home).
+  The MIT license covers the scheduler. The 49a verifier port in crates/sunflower
+  is licensed under CC BY-NC-SA 4.0, with attribution in that folder.
 type: software
 authors:
   - family-names: "Salavatov"
@@ -14,7 +16,9 @@ authors:
     alias: "fortunto2"
     affiliation: "SuperDuperAI Corp. (a public benefit corporation), USA"
 repository-code: "https://github.com/fortunto2/superdupercomputer"
-license: MIT
+license:
+  - MIT
+  - CC-BY-NC-SA-4.0
 doi: 10.5281/zenodo.25141248
 keywords:
   - distributed computing

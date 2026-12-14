@@ -68,7 +68,7 @@ pub fn run(o: Opts) -> Result<(), String> {
             "dscl",
             ".",
             "-read",
-            &format!("/Users/{user}"),
+            &Path::new("/Users").join(&user).to_string_lossy(),
             "NFSHomeDirectory",
         ])?
         .trim_start_matches("NFSHomeDirectory:")

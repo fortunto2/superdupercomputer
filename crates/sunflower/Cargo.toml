@@ -1,0 +1,23 @@
+[package]
+name = "sunflower"
+version = "0.1.0"
+edition = "2021"
+description = "Exact checker for the 26-point block of [FultzC492026] (Tao's optimizationproblems, constant 49a): strongly 3-sunflower-free check, port counts, two-block join, chain growth rate"
+license = "CC-BY-NC-SA-4.0"
+repository = "https://github.com/fortunto2/superdupercomputer"
+publish = false
+
+[package.metadata.lab]
+public = true
+
+[lib]
+name = "sunflower"
+
+[[bin]]
+name = "sunflower"
+path = "src/main.rs"
+
+[dependencies]
+rayon = "1"
+num-bigint = "0.4"
+num-traits = "0.2"

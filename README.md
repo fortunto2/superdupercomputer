@@ -18,6 +18,12 @@ Workers only dial out, so a laptop behind any home router joins without opening 
 binary (any language) plus an argv template, and every binary passes a known-answer check on each worker before
 its first job there.
 
+## Workspace
+
+- The `duper` scheduler is licensed under [MIT](LICENSE).
+- [`crates/sunflower`](crates/sunflower/) is a Rust port of Fultz's 49a verifier, licensed under
+  CC BY-NC-SA 4.0. See its [README](crates/sunflower/README.md) for attribution.
+
 ## Quick start
 
 Coordinator (any always-on Mac or Linux box):
@@ -171,4 +177,4 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 ## Origin
 
 Built at [SuperDuperAI](https://superduperai.co/?src=github-superdupercomputer) for our AI-driven math search: agents propose, exact programs
-check, and the family's computers grind overnight. MIT licensed.
+check, and the family's computers grind overnight.

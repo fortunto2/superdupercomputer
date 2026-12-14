@@ -4,6 +4,11 @@
 
 Index of all results: https://github.com/fortunto2/discovery-lab-results
 
+## Workspace
+
+- The `duper` scheduler is licensed under [MIT](https://github.com/fortunto2/superdupercomputer/blob/main/LICENSE).
+- [`crates/sunflower`](https://github.com/fortunto2/superdupercomputer/tree/main/crates/sunflower) is a Rust port of Fultz's 49a verifier, licensed under CC BY-NC-SA 4.0. Its README gives attribution.
+
 ## Example and tests
 
 - [Prime-counting example](https://github.com/fortunto2/superdupercomputer/blob/main/examples/primes.rs) — The example counts primes below 10^8 in 40 ranges. The sum matched the known value pi(100000000) = 5761455 in the README’s 10.6 s run.
