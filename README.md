@@ -20,9 +20,13 @@ its first job there.
 
 ## Workspace
 
-- The `duper` scheduler is licensed under [MIT](LICENSE).
-- [`crates/sunflower`](crates/sunflower/) is a Rust port of Fultz's 49a verifier, licensed under
-  CC BY-NC-SA 4.0. See its [README](crates/sunflower/README.md) for attribution.
+The [MIT license](LICENSE) covers the `duper` scheduler and [`crates/romanoff`](crates/romanoff/LICENSE).
+CC BY-NC-SA 4.0 applies only to `crates/sunflower`.
+
+- [`crates/romanoff`](crates/romanoff/) computes density bounds for p + bᵏ (45a).
+  Its [README](crates/romanoff/README.md) covers the C₄₅ replay and the optional pool adapter.
+- [`crates/sunflower`](crates/sunflower/) is a Rust port of Fultz's 49a verifier.
+  See its [README](crates/sunflower/README.md) for attribution.
 
 ## Quick start
 

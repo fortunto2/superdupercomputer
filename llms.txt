@@ -6,8 +6,10 @@ Index of all results: https://github.com/fortunto2/discovery-lab-results
 
 ## Workspace
 
-- The `duper` scheduler is licensed under [MIT](https://github.com/fortunto2/superdupercomputer/blob/main/LICENSE).
-- [`crates/sunflower`](https://github.com/fortunto2/superdupercomputer/tree/main/crates/sunflower) is a Rust port of Fultz's 49a verifier, licensed under CC BY-NC-SA 4.0. Its README gives attribution.
+The [MIT license](https://github.com/fortunto2/superdupercomputer/blob/main/LICENSE) covers the `duper` scheduler and `crates/romanoff`. CC BY-NC-SA 4.0 applies only to `crates/sunflower`.
+
+- [`crates/romanoff`](https://github.com/fortunto2/superdupercomputer/tree/main/crates/romanoff) computes density bounds for p + bᵏ (45a) and includes an optional pool adapter.
+- [`crates/sunflower`](https://github.com/fortunto2/superdupercomputer/tree/main/crates/sunflower) is a Rust port of Fultz's 49a verifier. Its README gives attribution.
 
 ## Example and tests
 

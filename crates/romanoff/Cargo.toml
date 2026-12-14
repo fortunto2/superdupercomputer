@@ -1,0 +1,34 @@
+[package]
+name = "romanoff"
+version = "0.1.0"
+edition = "2021"
+description = "Romanoff density bounds for p + b^k using per-class second moments and exact seed histograms"
+license = "MIT"
+repository = "https://github.com/fortunto2/superdupercomputer"
+readme = "README.md"
+
+[package.metadata.lab]
+public = true
+
+[features]
+# the pool adapter `rompool` (SuperDuperComputer client)
+pool = ["dep:duper", "dep:clap"]
+
+[dependencies]
+duper = { package = "superdupercomputer", path = "../..", optional = true }
+clap = { version = "4.5", features = ["derive"], optional = true }
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }  # correctly rounded float parsing: directed-rounding inputs must not move by an ulp
+
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", default-features = false }
+
+[[bin]]
+name = "romlow"
+path = "src/main.rs"
+
+[[bin]]
+name = "rompool"
+path = "src/bin/rompool.rs"
+required-features = ["pool"]

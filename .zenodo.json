@@ -6,6 +6,6 @@
      "affiliation": "SuperDuperAI Corp. (a public benefit corporation), USA"}
   ],
   "license": "MIT",
-  "notes": "MIT covers the scheduler only. The 49a verifier port in crates/sunflower is licensed under CC-BY-NC-SA-4.0. See crates/sunflower/README.md for attribution.",
+  "notes": "The MIT license covers the duper scheduler and crates/romanoff. CC-BY-NC-SA-4.0 applies only to the 49a verifier port in crates/sunflower. See crates/sunflower/README.md for attribution.",
   "keywords": ["distributed computing", "volunteer computing", "job queue", "exact search", "computer-assisted mathematics"]
 }
