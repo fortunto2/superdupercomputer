@@ -1,0 +1,33 @@
+# SuperDuperComputer
+
+> SuperDuperComputer distributes independent CPU jobs across trusted workers. The README recommends pools of 2-50 computers. One Rust binary, `duper`, runs the queue and the workers. Workers check each new binary against a known answer and pause work when the computer is in use.
+
+Index of all results: https://github.com/fortunto2/discovery-lab-results
+
+## Example and tests
+
+- [Prime-counting example](https://github.com/fortunto2/superdupercomputer/blob/main/examples/primes.rs) — The example counts primes below 10^8 in 40 ranges. The sum matched the known value pi(100000000) = 5761455 in the README’s 10.6 s run.
+- [End-to-end evaluator](https://github.com/fortunto2/superdupercomputer/blob/main/eval.sh) — Tests recovery after worker and coordinator interruptions. The evaluator checks that every result arrives exactly once.
+- [Memory guard test](https://github.com/fortunto2/superdupercomputer/blob/main/guard_test.sh) — Checks that a job exceeding its memory cap returns to the queue with twice the cap.
+
+## Verify
+
+- [Run the test suite](https://github.com/fortunto2/superdupercomputer/blob/main/README.md#build) from the repository root with `cargo test && ./guard_test.sh && ./eval.sh`. This runs the unit tests, memory guard and end-to-end evaluator.
+
+## Using the scheduler
+
+- [Quick start](https://github.com/fortunto2/superdupercomputer/blob/main/README.md#quick-start) — The same binary runs the coordinator and the workers. The dashboard reports queue progress and speed.
+- [Adapter guide](https://github.com/fortunto2/superdupercomputer/blob/main/docs/adapters.md) — Split a computation into jobs, merge results and verify the answer. The [example worker program](https://github.com/fortunto2/superdupercomputer/blob/main/examples/primecount.rs) counts primes in a range.
+- [Worker policy](https://github.com/fortunto2/superdupercomputer/blob/main/DESIGN.md#worker-policy) — Workers check local conditions every 30 s. A worker that stops reporting loses its leases after 120 s by default.
+- [Trust model](https://github.com/fortunto2/superdupercomputer/blob/main/README.md#safety-model) — Token holders can run arbitrary binaries as the worker user. The protocol uses plain HTTP and workers provide no sandbox.
+
+## Citation
+
+- [SuperDuperComputer on Zenodo](https://doi.org/10.5281/zenodo.25141248) · [Citation metadata](https://github.com/fortunto2/superdupercomputer/blob/main/CITATION.cff)
+
+## Related repositories
+
+- [discovery-lab-results](https://github.com/fortunto2/discovery-lab-results) — Find each result, its sources, and a verification script.
+- [erdos-757-sidon45](https://github.com/fortunto2/erdos-757-sidon45) — Check Sidon subset sizes for Erdős Problem #757 using witnesses and enumeration data.
+- [romanoff-c45](https://github.com/fortunto2/romanoff-c45) — Inspect numerical certificates for upper bounds on Romanoff’s constant.
+- [romanoff-profile-lean](https://github.com/fortunto2/romanoff-profile-lean) — Read the Lean 4 proofs behind the Romanoff bounds and a fully checked example.
