@@ -45,3 +45,6 @@ panic = "abort"
 
 [profile.release.package.sunflower]
 overflow-checks = true
+
+[profile.release.package.romanoff]
+overflow-checks = true

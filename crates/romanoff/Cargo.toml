@@ -17,9 +17,14 @@ pool = ["dep:duper", "dep:clap"]
 [dependencies]
 duper = { package = "superdupercomputer", path = "../..", optional = true }
 clap = { version = "4.5", features = ["derive"], optional = true }
+flate2 = "1"
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
 rayon = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }  # correctly rounded float parsing: directed-rounding inputs must not move by an ulp
+sha2 = "0.10"
 
 [target.'cfg(target_env = "musl")'.dependencies]
 mimalloc = { version = "0.1", default-features = false }
@@ -27,6 +32,10 @@ mimalloc = { version = "0.1", default-features = false }
 [[bin]]
 name = "romlow"
 path = "src/main.rs"
+
+[[bin]]
+name = "pbk-profile"
+path = "src/bin/pbk-profile.rs"
 
 [[bin]]
 name = "rompool"
