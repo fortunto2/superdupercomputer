@@ -184,3 +184,15 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 Built at [SuperDuperAI](https://superduperai.co/?src=github-superdupercomputer) for our AI-driven math search: agents propose, exact programs
 check, and the family's computers grind overnight.
+
+<!-- related-works:start -->
+## Related works
+
+- SuperDuperComputer v0.1.0 (release) — [DOI 10.5281/zenodo.25141249](https://doi.org/10.5281/zenodo.25141249) · [GitHub](https://github.com/fortunto2/superdupercomputer/releases/tag/v0.1.0)
+- Romanoff's constant: new upper and lower bounds and a rigorous enclosure of R_0 (paper) — [DOI 10.5281/zenodo.25206004](https://doi.org/10.5281/zenodo.25206004) · [Hexagon 2612.02030](https://hexagonmath.org/abs/2612.02030)
+- SuperDuperComputer: exact search on the computers a family already owns (note) — [DOI 10.5281/zenodo.25156977](https://doi.org/10.5281/zenodo.25156977)
+- Romanoff’s constant and general-base density certificates (software) — [DOI 10.5281/zenodo.24796676](https://doi.org/10.5281/zenodo.24796676) · [GitHub](https://github.com/fortunto2/romanoff-c45)
+- Upper and lower bounds for the density of the integers p+b^k for b=3,5,6,7,10 (note) — [DOI 10.5281/zenodo.25206022](https://doi.org/10.5281/zenodo.25206022)
+- Discovery Lab: verified results (tool) — [GitHub](https://github.com/fortunto2/discovery-lab-results)
+- SuperDuperComputer: a job pool for exact search on the computers a family already owns (tool) — [DOI 10.5281/zenodo.25141248](https://doi.org/10.5281/zenodo.25141248) · [GitHub](https://github.com/fortunto2/superdupercomputer)
+<!-- related-works:end -->

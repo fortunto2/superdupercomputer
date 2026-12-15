@@ -27,3 +27,42 @@ keywords:
   - job queue
   - exact search
   - computer-assisted mathematics
+references:
+  - type: software
+    title: SuperDuperComputer v0.1.0
+    authors:
+    - family-names: Salavatov
+      given-names: Rustam
+    url: https://github.com/fortunto2/superdupercomputer/releases/tag/v0.1.0
+    doi: 10.5281/zenodo.25141249
+  - type: article
+    title: 'Romanoff''s constant: new upper and lower bounds and a rigorous enclosure of R_0'
+    authors:
+    - family-names: Salavatov
+      given-names: Rustam
+    doi: 10.5281/zenodo.25206004
+  - type: report
+    title: 'SuperDuperComputer: exact search on the computers a family already owns'
+    authors:
+    - family-names: Salavatov
+      given-names: Rustam
+    doi: 10.5281/zenodo.25156977
+  - type: software
+    title: Romanoff’s constant and general-base density certificates
+    authors:
+    - family-names: Salavatov
+      given-names: Rustam
+    url: https://github.com/fortunto2/romanoff-c45
+    doi: 10.5281/zenodo.24796676
+  - type: report
+    title: Upper and lower bounds for the density of the integers p+b^k for b=3,5,6,7,10
+    authors:
+    - family-names: Salavatov
+      given-names: Rustam
+    doi: 10.5281/zenodo.25206022
+  - type: software
+    title: 'Discovery Lab: verified results'
+    authors:
+    - family-names: Salavatov
+      given-names: Rustam
+    url: https://github.com/fortunto2/discovery-lab-results
