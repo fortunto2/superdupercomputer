@@ -33,7 +33,7 @@ ureq = { version = "2.10", default-features = false, features = ["json", "tls"] 
 libc = "0.2"
 
 [workspace]
-members = ["crates/romanoff", "crates/sunflower"]
+members = ["crates/j13", "crates/romanoff", "crates/romanoff-survey-checks", "crates/singular-series", "crates/sunflower", "crates/sunflower-search"]
 resolver = "2"
 
 [profile.release]
@@ -47,4 +47,10 @@ panic = "abort"
 overflow-checks = true
 
 [profile.release.package.romanoff]
+overflow-checks = true
+
+[profile.release.package.sunflower-search]
+overflow-checks = true
+
+[profile.release.package.singular-series]
 overflow-checks = true

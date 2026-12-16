@@ -76,7 +76,7 @@ fn rejects_modified_certificate_before_parsing() {
         assert_eq!(output.status.code(), Some(2), "{err}");
         assert!(
             err.starts_with(&format!(
-                "pbk-profile: PBK_V1/certs/pbk/upper/certs/b6/{file}: not the v1.4.0 file (sha256 "
+                "pbk-profile: PBK_V1/certs/pbk/upper/certs/b6/{file}: not the v1.4.0 file ("
             )),
             "{err}"
         );

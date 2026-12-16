@@ -38,16 +38,24 @@ fn checked(root: &Path, source: &str, path: &str) -> Result<Vec<u8>, String> {
         return Err(format!("missing file {key}"));
     }
     let mut file = fs::File::open(file_path).map_err(|e| format!("{key}: {e}"))?;
-    // Retain at most the pinned length, even for an oversized replacement.
+    let len = file.metadata().map_err(|e| format!("{key}: {e}"))?.len();
+    if len != size as u64 {
+        return Err(format!(
+            "{key}: not the v1.4.0 file ({len} bytes, expected {size})"
+        ));
+    }
+    // Bounded read: one byte past the manifest length means the file grew after the size check.
     let mut bytes = Vec::with_capacity(size);
     file.by_ref()
-        .take(size as u64)
+        .take(size as u64 + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| format!("{key}: {e}"))?;
-    let mut hash = Sha256::new();
-    hash.update(&bytes);
-    std::io::copy(&mut file, &mut hash).map_err(|e| format!("{key}: {e}"))?;
-    let actual = format!("{:x}", hash.finalize());
+    if bytes.len() != size {
+        return Err(format!(
+            "{key}: not the v1.4.0 file (length changed while reading)"
+        ));
+    }
+    let actual = format!("{:x}", Sha256::digest(&bytes));
     if actual != expected {
         return Err(format!("{key}: not the v1.4.0 file (sha256 {actual})"));
     }

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "kind": "pair",
+  "blob": "pair.bin",
+  "tensors": {
+    "core.convs.0.bias": {
+      "shape": [
+        32
+      ],
+      "offset": 0
+    },
+    "core.convs.0.weight": {
+      "shape": [
+        32,
+        72,
+        1,
+        1
+      ],
+      "offset": 128
+    },
+    "core.convs.1.bias": {
+      "shape": [
+        32
+      ],
+      "offset": 9344
+    },
+    "core.convs.1.weight": {
+      "shape": [
+        32,
+        96,
+        1,
+        1
+      ],
+      "offset": 9472
+    },
+    "core.convs.2.bias": {
+      "shape": [
+        32
+      ],
+      "offset": 21760
+    },
+    "core.convs.2.weight": {
+      "shape": [
+        32,
+        96,
+        1,
+        1
+      ],
+      "offset": 21888
+    },
+    "core.out.bias": {
+      "shape": [
+        1
+      ],
+      "offset": 34176
+    },
+    "core.out.weight": {
+      "shape": [
+        1,
+        32,
+        1,
+        1
+      ],
+      "offset": 34180
+    }
+  }
+}

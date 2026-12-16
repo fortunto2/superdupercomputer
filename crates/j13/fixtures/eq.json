@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "kind": "eq",
+  "blob": "eq.bin",
+  "tensors": {
+    "g.0.bias": {
+      "shape": [
+        32
+      ],
+      "offset": 0
+    },
+    "g.0.weight": {
+      "shape": [
+        32,
+        48
+      ],
+      "offset": 128
+    },
+    "g.2.bias": {
+      "shape": [
+        1
+      ],
+      "offset": 6272
+    },
+    "g.2.weight": {
+      "shape": [
+        1,
+        32
+      ],
+      "offset": 6276
+    },
+    "inp.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 6404
+    },
+    "inp.weight": {
+      "shape": [
+        64,
+        10
+      ],
+      "offset": 6660
+    },
+    "layers.0.bias.bias": {
+      "shape": [
+        4
+      ],
+      "offset": 9220
+    },
+    "layers.0.bias.weight": {
+      "shape": [
+        4,
+        16
+      ],
+      "offset": 9236
+    },
+    "layers.0.ff.0.bias": {
+      "shape": [
+        128
+      ],
+      "offset": 9492
+    },
+    "layers.0.ff.0.weight": {
+      "shape": [
+        128,
+        64
+      ],
+      "offset": 10004
+    },
+    "layers.0.ff.2.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 42772
+    },
+    "layers.0.ff.2.weight": {
+      "shape": [
+        64,
+        128
+      ],
+      "offset": 43028
+    },
+    "layers.0.n1.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 75796
+    },
+    "layers.0.n1.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 76052
+    },
+    "layers.0.n2.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 76308
+    },
+    "layers.0.n2.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 76564
+    },
+    "layers.0.o.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 76820
+    },
+    "layers.0.o.weight": {
+      "shape": [
+        64,
+        64
+      ],
+      "offset": 77076
+    },
+    "layers.0.qkv.bias": {
+      "shape": [
+        192
+      ],
+      "offset": 93460
+    },
+    "layers.0.qkv.weight": {
+      "shape": [
+        192,
+        64
+      ],
+      "offset": 94228
+    },
+    "layers.1.bias.bias": {
+      "shape": [
+        4
+      ],
+      "offset": 143380
+    },
+    "layers.1.bias.weight": {
+      "shape": [
+        4,
+        16
+      ],
+      "offset": 143396
+    },
+    "layers.1.ff.0.bias": {
+      "shape": [
+        128
+      ],
+      "offset": 143652
+    },
+    "layers.1.ff.0.weight": {
+      "shape": [
+        128,
+        64
+      ],
+      "offset": 144164
+    },
+    "layers.1.ff.2.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 176932
+    },
+    "layers.1.ff.2.weight": {
+      "shape": [
+        64,
+        128
+      ],
+      "offset": 177188
+    },
+    "layers.1.n1.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 209956
+    },
+    "layers.1.n1.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 210212
+    },
+    "layers.1.n2.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 210468
+    },
+    "layers.1.n2.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 210724
+    },
+    "layers.1.o.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 210980
+    },
+    "layers.1.o.weight": {
+      "shape": [
+        64,
+        64
+      ],
+      "offset": 211236
+    },
+    "layers.1.qkv.bias": {
+      "shape": [
+        192
+      ],
+      "offset": 227620
+    },
+    "layers.1.qkv.weight": {
+      "shape": [
+        192,
+        64
+      ],
+      "offset": 228388
+    },
+    "layers.2.bias.bias": {
+      "shape": [
+        4
+      ],
+      "offset": 277540
+    },
+    "layers.2.bias.weight": {
+      "shape": [
+        4,
+        16
+      ],
+      "offset": 277556
+    },
+    "layers.2.ff.0.bias": {
+      "shape": [
+        128
+      ],
+      "offset": 277812
+    },
+    "layers.2.ff.0.weight": {
+      "shape": [
+        128,
+        64
+      ],
+      "offset": 278324
+    },
+    "layers.2.ff.2.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 311092
+    },
+    "layers.2.ff.2.weight": {
+      "shape": [
+        64,
+        128
+      ],
+      "offset": 311348
+    },
+    "layers.2.n1.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 344116
+    },
+    "layers.2.n1.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 344372
+    },
+    "layers.2.n2.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 344628
+    },
+    "layers.2.n2.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 344884
+    },
+    "layers.2.o.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 345140
+    },
+    "layers.2.o.weight": {
+      "shape": [
+        64,
+        64
+      ],
+      "offset": 345396
+    },
+    "layers.2.qkv.bias": {
+      "shape": [
+        192
+      ],
+      "offset": 361780
+    },
+    "layers.2.qkv.weight": {
+      "shape": [
+        192,
+        64
+      ],
+      "offset": 362548
+    },
+    "norm.bias": {
+      "shape": [
+        64
+      ],
+      "offset": 411700
+    },
+    "norm.weight": {
+      "shape": [
+        64
+      ],
+      "offset": 411956
+    },
+    "pin.0.bias": {
+      "shape": [
+        16
+      ],
+      "offset": 412212
+    },
+    "pin.0.weight": {
+      "shape": [
+        16,
+        4
+      ],
+      "offset": 412276
+    },
+    "pin.2.bias": {
+      "shape": [
+        16
+      ],
+      "offset": 412532
+    },
+    "pin.2.weight": {
+      "shape": [
+        16,
+        16
+      ],
+      "offset": 412596
+    },
+    "q.bias": {
+      "shape": [
+        8
+      ],
+      "offset": 413620
+    },
+    "q.weight": {
+      "shape": [
+        8,
+        64
+      ],
+      "offset": 413652
+    },
+    "s.bias": {
+      "shape": [
+        1
+      ],
+      "offset": 415700
+    },
+    "s.weight": {
+      "shape": [
+        1,
+        64
+      ],
+      "offset": 415704
+    },
+    "u.bias": {
+      "shape": [
+        16
+      ],
+      "offset": 415960
+    },
+    "u.weight": {
+      "shape": [
+        16,
+        64
+      ],
+      "offset": 416024
+    }
+  }
+}

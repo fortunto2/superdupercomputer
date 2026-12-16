@@ -6,8 +6,7 @@ abstract: >-
   jobs with a checkable answer: a coordinator with leases and a content-addressed blob store,
   workers that only dial out, a known-answer check per binary on every worker, and an owner-first
   policy (pause on input, battery, heat or away from home).
-  The MIT license covers the duper scheduler and crates/romanoff. CC BY-NC-SA 4.0
-  applies only to the 49a verifier port in crates/sunflower. See crates/sunflower/README.md
+  The scheduler and original research code use MIT except for crates/sunflower and crates/sunflower-search (CC-BY-NC-SA-4.0). See crates/sunflower/README.md
   for attribution.
 type: software
 authors:

@@ -1,0 +1,44 @@
+[package]
+name = "j13nn"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[[bin]]
+name = "j13nn-cli"
+path = "src/cli/main.rs"
+
+# The exact window search in one file (J13.md): SMS, nauty, dualgen and the decomp orchestrator.
+[[bin]]
+name = "j13"
+path = "src/bin/j13/main.rs"
+required-features = ["native"]
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+python = ["dep:pyo3", "dep:numpy"]
+# C/C++ engines compiled by build.rs from native/fetch.sh sources (only the `j13` binary needs them)
+native = ["dep:sha2", "dep:libc", "dep:labpool"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["abi3-py310", "extension-module"], optional = true }
+numpy = { version = "0.30", optional = true }
+clap = { version = "4.5", features = ["derive"] }
+rand = "0.8"
+rand_xoshiro = "0.6"
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = { version = "0.10", optional = true }
+libc = { version = "0.2", optional = true }
+# the compute pool core, SuperDuperComputer;
+# `j13 decomp --pool URL` is its J13 adapter (src/exact/pool.rs)
+labpool = { package = "superdupercomputer", path = "../..", optional = true }
+
+[build-dependencies]
+cc = "1"
+
+[package.metadata.lab]
+public = true

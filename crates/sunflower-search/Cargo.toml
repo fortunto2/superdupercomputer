@@ -1,0 +1,35 @@
+[package]
+name = "sunflower-search"
+version = "0.1.0"
+edition = "2021"
+license = "CC-BY-NC-SA-4.0"
+description = "Search tools on the public sunflower checker (49a): addable sets, k-out moves, best addition, profile LNS, pool adapter"
+publish = false
+
+[features]
+# the pool adapter `sfpool` (SuperDuperComputer client)
+pool = ["dep:duper", "dep:clap", "dep:serde_json"]
+
+[dependencies]
+sunflower = { path = "../sunflower" }
+duper = { package = "superdupercomputer", path = "../..", optional = true }
+clap = { version = "4.5", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+rayon = "1"
+num-bigint = "0.4"
+
+[[bin]]
+name = "sfsearch"
+path = "src/main.rs"
+
+[[bin]]
+name = "sfpool"
+path = "src/bin/sfpool.rs"
+required-features = ["pool"]
+
+# musl's malloc is slow on Linux workers (romanoff measured 2.85x)
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", default-features = false }
+
+[package.metadata.lab]
+public = true

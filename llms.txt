@@ -1,4 +1,9 @@
-# SuperDuperComputer distributes independent CPU jobs across trusted workers.
+# SuperDuperComputer
+
+> SuperDuperComputer distributes independent CPU jobs across trusted workers. The README recommends pools of 2-50 computers. One Rust binary, `duper`, runs the queue and the workers. Workers check each new binary against a known answer and pause work when the computer is in use.
+
+Index of all results: https://github.com/fortunto2/discovery-lab-results
+
 Run `cargo test && ./guard_test.sh && ./eval.sh` from the repository root.
 Cite the software using [10.5281/zenodo.25141248](https://doi.org/10.5281/zenodo.25141248).
 
@@ -12,12 +17,21 @@ Cite the software using [10.5281/zenodo.25141248](https://doi.org/10.5281/zenodo
 - Upper and lower bounds for the density of the integers p+b^k for b=3,5,6,7,10 (note) — [DOI 10.5281/zenodo.25206022](https://doi.org/10.5281/zenodo.25206022)
 - Discovery Lab: verified results (tool) — [GitHub](https://github.com/fortunto2/discovery-lab-results)
 - SuperDuperComputer: a job pool for exact search on the computers a family already owns (tool) — [DOI 10.5281/zenodo.25141248](https://doi.org/10.5281/zenodo.25141248) · [GitHub](https://github.com/fortunto2/superdupercomputer)
+- [erdos-757-sidon45](https://github.com/fortunto2/erdos-757-sidon45): check Sidon subset sizes for Erdős Problem #757 using witnesses and enumeration data.
+- [romanoff-profile-lean](https://github.com/fortunto2/romanoff-profile-lean): Lean 4 proofs behind the Romanoff bounds and a fully checked example.
+- Census of sparse linear F7-free 3-graphs — [DOI 10.5281/zenodo.25184124](https://doi.org/10.5281/zenodo.25184124)
+- Romanoff survey — [DOI 10.5281/zenodo.25238236](https://doi.org/10.5281/zenodo.25238236)
 <!-- related-works:end -->
 
 ## Workspace
 
-The [MIT license](https://github.com/fortunto2/superdupercomputer/blob/main/LICENSE) covers the `duper` scheduler and `crates/romanoff`. CC BY-NC-SA 4.0 applies only to `crates/sunflower`.
+The [MIT license](LICENSE) covers the scheduler and original research code except
+`crates/sunflower` and `crates/sunflower-search`, which use CC BY-NC-SA 4.0.
 
+- [J13](https://github.com/fortunto2/superdupercomputer/tree/main/crates/j13) searches linear hypergraphs and reproduces small census cases (5b).
+- [Sunflower search](https://github.com/fortunto2/superdupercomputer/tree/main/crates/sunflower-search) explores improvements to 49a blocks.
+- [Romanoff survey checks](https://github.com/fortunto2/superdupercomputer/tree/main/crates/romanoff-survey-checks) replay the survey’s arithmetic.
+- [Singular series](https://github.com/fortunto2/superdupercomputer/tree/main/crates/singular-series) bounds seven constants with integer arithmetic.
 - [`crates/romanoff`](https://github.com/fortunto2/superdupercomputer/tree/main/crates/romanoff) computes density bounds for p + bᵏ (45a) and includes an optional pool adapter.
 - [`crates/sunflower`](https://github.com/fortunto2/superdupercomputer/tree/main/crates/sunflower) is a Rust port of Fultz's 49a verifier. Its README gives attribution.
 

@@ -22,9 +22,13 @@ its first job there.
 
 ## Workspace
 
-The [MIT license](LICENSE) covers the `duper` scheduler and [`crates/romanoff`](crates/romanoff/LICENSE).
-CC BY-NC-SA 4.0 applies only to `crates/sunflower`.
+The [MIT license](LICENSE) covers the scheduler and original research code except
+`crates/sunflower` and `crates/sunflower-search`, which use CC BY-NC-SA 4.0.
 
+- [J13](crates/j13/) searches linear hypergraphs and reproduces small census cases (5b).
+- [Sunflower search](crates/sunflower-search/) explores improvements to 49a blocks.
+- [Romanoff survey checks](crates/romanoff-survey-checks/) replay the survey’s arithmetic.
+- [Singular series](crates/singular-series/) bounds seven constants with integer arithmetic.
 - [`crates/romanoff`](crates/romanoff/) computes density bounds for p + bᵏ (45a).
   Its [README](crates/romanoff/README.md) covers the C₄₅ replay and the optional pool adapter.
 - [`crates/sunflower`](crates/sunflower/) is a Rust port of Fultz's 49a verifier.

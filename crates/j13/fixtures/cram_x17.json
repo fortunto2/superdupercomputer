@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "cram",
+  "blob": "cram_x17.bin",
+  "tensors": {
+    "W": {
+      "shape": [
+        1024
+      ],
+      "offset": 0
+    }
+  }
+}

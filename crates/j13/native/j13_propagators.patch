@@ -1,0 +1,626 @@
+# Modifies SMS 0f53aae to add J13 propagators.
+#
+# MIT License
+#
+# Copyright (c) 2023 markirch
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+diff --git a/src/graphChecker.hpp b/src/graphChecker.hpp
+index b411217..5ac5477 100644
+--- a/src/graphChecker.hpp
++++ b/src/graphChecker.hpp
+@@ -49,6 +49,10 @@ public:
+     bool checkFinal = true;      // force check for fully defined graphs
+     bool onlyCheckFinal = false; // If true, skip checks of partially defined graphs
+     int frequency = DEFAULT_FREQ;
++    // J13 patch: a checker may report its forbidden graph here and return instead of throwing; a C++ throw costs a
++    // dyld unwind-table lookup on macOS (~25% of an H-cell run). check() returns true when set.
++    forbidden_graph_t pending;
++    bool hasPending = false;
+ 
+     PartiallyDefinedGraphChecker(int frequency = DEFAULT_FREQ) : frequency(frequency) {};
+ 
+@@ -66,20 +70,21 @@ public:
+      * @param matrix The current partially defined graph given as adjacency matrix
+      * @param final True if matrix is fully defined
+      */
+-    void check(const adjacency_matrix_t &matrix, bool final)
++    bool check(const adjacency_matrix_t &matrix, bool final)
+     {
+         counter++;
+         if (final && !checkFinal)
+-            return;
++            return false;
+         if (!final && counter % frequency != 0)
+-            return;
++            return false;
+ 
+         if (!final && onlyCheckFinal)
+-            return;
++            return false;
+ 
+         calls++;
+         counter = 0;
+         auto start = clock();
++        hasPending = false;
+         try
+         {
+             checkProperty(matrix);
+@@ -91,6 +96,9 @@ public:
+             throw;
+         }
+         time += clock() - start;
++        if (hasPending)
++            numberOfAddedClauses++;
++        return hasPending;
+     }
+ };
+ 
+diff --git a/src/graphPropagators/f7Checker.hpp b/src/graphPropagators/f7Checker.hpp
+new file mode 100644
+index 0000000..4be5d0c
+--- /dev/null
++++ b/src/graphPropagators/f7Checker.hpp
+@@ -0,0 +1,119 @@
++// J13: no F7 (AG(2,3) minus 2 points: 7 points, 5 lines) as a subgraph of the 3-uniform hypergraph given by its
++// incidence matrix (vertex side 0..n-1, columns n..N-1, exactly 3 vertices per column). Runs on PARTIAL
++// assignments: only columns whose 3 vertices are already true take part, so a hit is an F7 in every completion.
++// F7 = a centre c on three lines {c,a_i,b_i} plus two disjoint lines, each meeting every pair {a_i,b_i} once.
++// Reason: the 15 true incidences of the 5 lines. Exact on full assignments, so it replaces the 2QBF F7 refuter.
++#ifndef _F7_CHECKER_H_
++#define _F7_CHECKER_H_
++
++#include "../useful.h"
++#include "../graphChecker.hpp"
++
++class F7Checker : public PartiallyDefinedGraphChecker
++{
++  int n;
++
++public:
++  F7Checker(int n, int frequency) : PartiallyDefinedGraphChecker(frequency), n(n)
++  {
++    name = "F7Checker";
++    onlyCheckFinal = false;
++  }
++
++  void checkProperty(const adjacency_matrix_t &matrix)
++  {
++    int N = (int)matrix.size();
++    int m = N - n;
++    vector<std::array<int, 3>> edge; // complete columns
++    vector<int> col;
++    for (int e = 0; e < m; e++)
++    {
++      std::array<int, 3> x;
++      int k = 0;
++      for (int v = 0; v < n && k <= 3; v++)
++        if (matrix[v][n + e] == truth_value_true)
++        {
++          if (k < 3)
++            x[k] = v;
++          k++;
++        }
++      if (k == 3)
++      {
++        edge.push_back(x);
++        col.push_back(e);
++      }
++    }
++    int M = (int)edge.size();
++    if (M < 5)
++      return;
++    vector<vector<int>> at(n);
++    for (int i = 0; i < M; i++)
++      for (int v : edge[i])
++        at[v].push_back(i);
++    vector<int> pairOf(n, -1);
++    for (int c = 0; c < n; c++)
++    {
++      auto &L = at[c];
++      int d = (int)L.size();
++      for (int i = 0; i < d; i++)
++        for (int j = i + 1; j < d; j++)
++          for (int k = j + 1; k < d; k++)
++          {
++            int tri[3] = {L[i], L[j], L[k]};
++            vector<int> pts;
++            for (int p = 0; p < 3; p++)
++              for (int v : edge[tri[p]])
++                if (v != c)
++                {
++                  pairOf[v] = p;
++                  pts.push_back(v);
++                }
++            // transversal lines: complete edges with one point in each pair
++            vector<int> tr;
++            for (int v : pts)
++              for (int f : at[v])
++              {
++                if (f == tri[0] || f == tri[1] || f == tri[2])
++                  continue;
++                int mask = 0;
++                bool ok = true;
++                for (int u : edge[f])
++                {
++                  if (pairOf[u] < 0)
++                  {
++                    ok = false;
++                    break;
++                  }
++                  mask |= 1 << pairOf[u];
++                }
++                if (ok && mask == 7 && std::find(tr.begin(), tr.end(), f) == tr.end())
++                  tr.push_back(f);
++              }
++            for (size_t x = 0; x < tr.size(); x++)
++              for (size_t y = x + 1; y < tr.size(); y++)
++              {
++                auto &A = edge[tr[x]], &B = edge[tr[y]];
++                bool disjoint = true;
++                for (int u : A)
++                  for (int w : B)
++                    if (u == w)
++                      disjoint = false;
++                if (!disjoint)
++                  continue;
++                forbidden_graph_t fg;
++                int five[5] = {tri[0], tri[1], tri[2], tr[x], tr[y]};
++                for (int f : five)
++                  for (int u : edge[f])
++                    fg.push_back(std::make_pair(truth_value_true, std::make_pair(u, n + col[f])));
++                for (int v : pts)
++                  pairOf[v] = -1;
++                throw fg;
++              }
++            for (int v : pts)
++              pairOf[v] = -1;
++          }
++    }
++  }
++};
++
++#endif
+diff --git a/src/graphPropagators/tauChecker.hpp b/src/graphPropagators/tauChecker.hpp
+new file mode 100644
+index 0000000..01a771e
+--- /dev/null
++++ b/src/graphPropagators/tauChecker.hpp
+@@ -0,0 +1,139 @@
++// J13: tau >= t for a 3-uniform hypergraph given as its incidence matrix (bipartite graph, vertex side 0..n-1,
++// columns n..N-1, every column exactly 3 vertices in the base CNF). Runs on PARTIAL assignments.
++// Looks for T, |T| <= t-1, such that every column e is already forced to meet T:
++//   (a) some v in T has inc(v,e) = true, or
++//   (b) |{u not in T : inc(u,e) != false}| <= 2 (the column needs 3 vertices, so one lies in T).
++// Found -> every completion has tau <= t-1; the reason is the true witnesses of (a) and the false literals of (b).
++// On a full assignment (a) alone is an exact transversal test, so this replaces the 2QBF tau refuter.
++#ifndef _TAU_CHECKER_H_
++#define _TAU_CHECKER_H_
++
++#include "../useful.h"
++#include "../graphChecker.hpp"
++
++class TauChecker : public PartiallyDefinedGraphChecker
++{
++  int n, t;
++  long nodeLimit;
++  long nodes = 0;
++  int m = 0;
++  vector<vector<int>> tru, nf; // per column: true vertices, non-false vertices
++  vector<int> inT;
++  vector<int> chosen;
++
++  bool satisfied(int e) const
++  {
++    for (int v : tru[e])
++      if (inT[v])
++        return true;
++    int out = 0;
++    for (int v : nf[e])
++      if (!inT[v])
++        out++;
++    return out <= 2;
++  }
++
++  // branch set of an unsatisfied column given the remaining budget
++  void branchSet(int e, int budget, vector<int> &B) const
++  {
++    B.clear();
++    for (int v : tru[e])
++      B.push_back(v);
++    int out = 0;
++    for (int v : nf[e])
++      if (!inT[v])
++        out++;
++    if (out - 2 <= budget)
++      for (int v : nf[e])
++        if (!inT[v] && std::find(B.begin(), B.end(), v) == B.end())
++          B.push_back(v);
++  }
++
++  bool dfs(int budget, bool final)
++  {
++    if (!final && ++nodes > nodeLimit)
++      return false;
++    int best = -1;
++    vector<int> B, bestB;
++    for (int e = 0; e < m; e++)
++    {
++      if (satisfied(e))
++        continue;
++      if (budget == 0)
++        return false;
++      branchSet(e, budget, B);
++      if (B.empty())
++        return false;
++      if (best < 0 || B.size() < bestB.size())
++      {
++        best = e;
++        bestB = B;
++      }
++    }
++    if (best < 0)
++      return true;
++    for (int v : bestB)
++    {
++      inT[v] = 1;
++      chosen.push_back(v);
++      if (dfs(budget - 1, final))
++        return true;
++      chosen.pop_back();
++      inT[v] = 0;
++    }
++    return false;
++  }
++
++public:
++  TauChecker(int n, int t, int frequency, long nodeLimit) : PartiallyDefinedGraphChecker(frequency), n(n), t(t), nodeLimit(nodeLimit)
++  {
++    name = "TauChecker";
++    onlyCheckFinal = false;
++  }
++
++  void checkProperty(const adjacency_matrix_t &matrix)
++  {
++    int N = (int)matrix.size();
++    m = N - n;
++    tru.assign(m, {});
++    nf.assign(m, {});
++    for (int e = 0; e < m; e++)
++      for (int v = 0; v < n; v++)
++      {
++        auto x = matrix[v][n + e];
++        if (x == truth_value_true)
++          tru[e].push_back(v);
++        if (x != truth_value_false)
++          nf[e].push_back(v);
++      }
++    bool final = true;
++    for (int e = 0; e < m && final; e++)
++      if ((int)nf[e].size() != (int)tru[e].size())
++        final = false;
++    inT.assign(n, 0);
++    chosen.clear();
++    nodes = 0;
++    if (!dfs(t - 1, final))
++      return;
++    forbidden_graph_t fg;
++    for (int e = 0; e < m; e++)
++    {
++      int w = -1;
++      for (int v : tru[e])
++        if (inT[v])
++        {
++          w = v;
++          break;
++        }
++      if (w >= 0)
++        fg.push_back(std::make_pair(truth_value_true, std::make_pair(w, n + e)));
++      else
++        for (int u = 0; u < n; u++)
++          if (!inT[u] && matrix[u][n + e] == truth_value_false)
++            fg.push_back(std::make_pair(truth_value_false, std::make_pair(u, n + e)));
++    }
++    throw fg;
++  }
++};
++
++#endif
+diff --git a/src/graphPropagators/tauCheckerBits.hpp b/src/graphPropagators/tauCheckerBits.hpp
+new file mode 100644
+index 0000000..b2dd63f
+--- /dev/null
++++ b/src/graphPropagators/tauCheckerBits.hpp
+@@ -0,0 +1,127 @@
++// J13: TauChecker on 64-bit vertex masks (n <= 64). Same test and same reasons as tauChecker.hpp:
++// a T, |T| <= t-1, such that every column e is already forced to meet T:
++//   (a) some v in T has inc(v,e) = true, or
++//   (b) |{u not in T : inc(u,e) != false}| <= 2.
++// Search: DFS on the unsatisfied column with the fewest branch vertices B(e) = tru(e) | (out(e) if |out| - 2 <=
++// budget), plus a packing bound: any completion of T within the budget meets every B(e), so more than `budget`
++// pairwise disjoint B(e) means no T exists below this node (exact pruning, the answer is unchanged).
++#ifndef _TAU_CHECKER_BITS_H_
++#define _TAU_CHECKER_BITS_H_
++
++#include "../useful.h"
++#include "../graphChecker.hpp"
++#include <cstdint>
++
++class TauCheckerBits : public PartiallyDefinedGraphChecker
++{
++  int n, t;
++  long nodeLimit;
++  long nodes = 0;
++  int m = 0;
++  vector<uint64_t> tru, nf;
++  vector<uint64_t> Bs; // scratch: branch sets of the unsatisfied columns at the current node
++  uint64_t found = 0;
++
++  bool dfs(uint64_t T, int budget, bool final, size_t base)
++  {
++    if (!final && ++nodes > nodeLimit)
++      return false;
++    Bs.resize(base);
++    uint64_t bestB = 0;
++    int bestSize = 65;
++    for (int e = 0; e < m; e++)
++    {
++      if (tru[e] & T)
++        continue;
++      uint64_t out = nf[e] & ~T;
++      int o = __builtin_popcountll(out);
++      if (o <= 2)
++        continue;
++      if (budget == 0)
++        return false;
++      uint64_t B = tru[e] | ((o - 2 <= budget) ? out : 0);
++      if (!B)
++        return false;
++      Bs.push_back(B);
++      int s = __builtin_popcountll(B);
++      if (s < bestSize)
++      {
++        bestSize = s;
++        bestB = B;
++      }
++    }
++    if (bestSize == 65)
++    {
++      found = T;
++      return true;
++    }
++    // packing bound: greedy pairwise disjoint branch sets, smallest first is not needed for validity
++    uint64_t usedV = 0;
++    int pack = 0;
++    for (size_t i = base; i < Bs.size(); i++)
++      if (!(Bs[i] & usedV))
++      {
++        usedV |= Bs[i];
++        if (++pack > budget)
++          return false;
++      }
++    size_t next = Bs.size();
++    for (uint64_t b = bestB; b; b &= b - 1)
++    {
++      int v = __builtin_ctzll(b);
++      if (dfs(T | (1ULL << v), budget - 1, final, next))
++        return true;
++    }
++    return false;
++  }
++
++public:
++  TauCheckerBits(int n, int t, int frequency, long nodeLimit) : PartiallyDefinedGraphChecker(frequency), n(n), t(t), nodeLimit(nodeLimit)
++  {
++    name = "TauCheckerBits";
++    onlyCheckFinal = false;
++    if (n > 64)
++      EXIT_UNWANTED_STATE
++  }
++
++  void checkProperty(const adjacency_matrix_t &matrix)
++  {
++    int N = (int)matrix.size();
++    m = N - n;
++    tru.assign(m, 0);
++    nf.assign(m, 0);
++    bool final = true;
++    for (int e = 0; e < m; e++)
++    {
++      for (int v = 0; v < n; v++)
++      {
++        auto x = matrix[v][n + e];
++        if (x == truth_value_true)
++          tru[e] |= 1ULL << v;
++        if (x != truth_value_false)
++          nf[e] |= 1ULL << v;
++      }
++      if (tru[e] != nf[e])
++        final = false;
++    }
++    nodes = 0;
++    Bs.clear();
++    if (!dfs(0, t - 1, final, 0))
++      return;
++    forbidden_graph_t &fg = pending; // J13: returned, not thrown (see PartiallyDefinedGraphChecker::pending)
++    fg.clear();
++    for (int e = 0; e < m; e++)
++    {
++      uint64_t w = tru[e] & found;
++      if (w)
++        fg.push_back(std::make_pair(truth_value_true, std::make_pair(__builtin_ctzll(w), n + e)));
++      else
++        for (int u = 0; u < n; u++)
++          if (!(found >> u & 1) && matrix[u][n + e] == truth_value_false)
++            fg.push_back(std::make_pair(truth_value_false, std::make_pair(u, n + e)));
++    }
++    hasPending = true;
++  }
++};
++
++#endif
+diff --git a/src/minimalityCheck.cpp b/src/minimalityCheck.cpp
+index 5b36394..81ffc70 100644
+--- a/src/minimalityCheck.cpp
++++ b/src/minimalityCheck.cpp
+@@ -7,6 +7,8 @@ void createClause(vertex_ordering_t &vertices, const adjacency_matrix_t &adjacen
+ 
+ // TODO replace with vector function
+ int getElementFromArray(int *array, int n, int elem);
++static thread_local vector<partition_t> scratchPartitions;
++static thread_local vector<vertex_ordering_t> scratchVertices;
+ // void checkIfPartition(vertex_ordering_t &vertices);
+ 
+ void checkMinimality(const adjacency_matrix_t &adjacency_matrix, const vertex_ordering_t &vertex_ordering, const minimalit_check_config_t &config)
+@@ -14,6 +16,14 @@ void checkMinimality(const adjacency_matrix_t &adjacency_matrix, const vertex_or
+     PRINT_CURRENT_LINE
+ 
+     int count = 0;
++    // J13 patch: per-row scratch for the branch copies in isMinimal (sized once here, never resized during the
++    // recursion, which only goes from row to row + 1); malloc was ~15% of an H-cell run
++    size_t n = adjacency_matrix.size();
++    if (scratchPartitions.size() < n + 1)
++    {
++        scratchPartitions.resize(n + 1);
++        scratchVertices.resize(n + 1);
++    }
+     isMinimal(vertex_ordering, config.initial_partition, 0, adjacency_matrix, config, count);
+     // printf("Number of calls %d\n", count);
+ }
+@@ -68,8 +78,10 @@ void isMinimal(const vertex_ordering_t &vertices, const partition_t &partition,
+         }
+         // select vertices[i] to be on position row
+ 
+-        partition_t newPartition = partition; // copy partition (works because vectors)
+-        vertex_ordering_t newVertices = vertices;
++        partition_t &newPartition = scratchPartitions[row]; // J13: reused buffer (assign keeps the capacity)
++        vertex_ordering_t &newVertices = scratchVertices[row];
++        newPartition = partition;
++        newVertices = vertices;
+ 
+         if (row + 1 < n)
+             newPartition[row + 1] = 1;
+@@ -132,9 +144,11 @@ void isMinimalVertex(vertex_ordering_t &vertices, partition_t &partition, int ro
+             return;
+         }
+ 
+-        std::vector<vertex_t> adjacentList(0);
+-        std::vector<vertex_t> unknownList(0);
+-        std::vector<vertex_t> notAdjacentList(0);
++        // J13: reused buffers; they are dead before the recursion at the end of this function
++        static thread_local std::vector<vertex_t> adjacentList, unknownList, notAdjacentList;
++        adjacentList.clear();
++        unknownList.clear();
++        notAdjacentList.clear();
+         for (int i = start; i < end; i++)
+         {
+             int state = adjacency_matrix[vertex][vertices[i]];
+diff --git a/src/options.cpp b/src/options.cpp
+index 6d066e1..f344614 100644
+--- a/src/options.cpp
++++ b/src/options.cpp
+@@ -38,6 +38,13 @@ void initOptions(SolverConfig &config, struct minimality_config_t &minimalityCon
+     propagator_opts.add_options()
+       ("certificates", po::value<std::string>(&propagatorsConfig.certificates), "Give a directory for (some of) the propagators to print certificates under")
+       ("connected,c", po::bool_switch(&propagatorsConfig.generate_connected), "Generate only connected graphs")
++      ("tau-lb", po::value<int>(&propagatorsConfig.tauLB), "J13: incidence-matrix hypergraph must have transversal number >= this (partial propagator)")
++      ("tau-n", po::value<int>(&propagatorsConfig.tauN), "J13: number of hypergraph vertices (first part)")
++      ("tau-frequency", po::value<int>(&propagatorsConfig.tauFreq), "J13: call the tau propagator every f-th time")
++      ("f7-free", po::bool_switch(&propagatorsConfig.f7Free), "J13: forbid F7 (needs --tau-n), partial propagator")
++      ("f7-frequency", po::value<int>(&propagatorsConfig.f7Freq), "J13: call the F7 propagator every f-th time")
++      ("tau-nodes", po::value<long>(&propagatorsConfig.tauNodes), "J13: node limit of the partial tau search")
++      ("tau-bits", po::bool_switch(&propagatorsConfig.tauBits), "J13: 64-bit mask tau search with packing bound (n <= 64)")
+       ("planar,p", po::bool_switch(&propagatorsConfig.planar), "Generate planar graphs")
+       ("planarity-frequency", po::value<int>(&propagatorsConfig.planarityFrequency)->default_value(DEFAULT_FREQUENCY), "The frequency with which to call the planarity check")
+       ("forbidden-subgraph-file", po::value<string>(&propagatorsConfig.forbiddenSubgraphFile), "File containing a list of forbidden subgraphs")
+@@ -96,6 +103,9 @@ void initOptions(SolverConfig &config, struct minimality_config_t &minimalityCon
+ }
+ 
+ #include "graphPropagators/connectedChecker.hpp"
++#include "graphPropagators/tauChecker.hpp"
++#include "graphPropagators/tauCheckerBits.hpp"
++#include "graphPropagators/f7Checker.hpp"
+ #include "graphPropagators/planarity.hpp"
+ #include "graphPropagators/coloringCheck.hpp"
+ #include "graphPropagators/decomposabilityCheck.hpp"
+@@ -112,6 +122,14 @@ void addPropagators(GraphSolver *solver, const propagators_config_t &propagators
+     if (propagatorsConfig.generate_connected)
+         solver->addPartiallyDefinedGraphChecker(new ConnectedChecker(propagatorsConfig.dimacsFileName, propagatorsConfig.certificates));
+ 
++    if (propagatorsConfig.f7Free)
++        solver->addPartiallyDefinedGraphChecker(new F7Checker(propagatorsConfig.tauN, propagatorsConfig.f7Freq));
++
++    if (propagatorsConfig.tauLB > 0 && propagatorsConfig.tauBits)
++        solver->addPartiallyDefinedGraphChecker(new TauCheckerBits(propagatorsConfig.tauN, propagatorsConfig.tauLB, propagatorsConfig.tauFreq, propagatorsConfig.tauNodes));
++    else if (propagatorsConfig.tauLB > 0)
++        solver->addPartiallyDefinedGraphChecker(new TauChecker(propagatorsConfig.tauN, propagatorsConfig.tauLB, propagatorsConfig.tauFreq, propagatorsConfig.tauNodes));
++
+     if (propagatorsConfig.samplePropagator)
+         solver->addPartiallyDefinedGraphChecker(new SamplePropagator());
+ 
+diff --git a/src/options.hpp b/src/options.hpp
+index c7e9de8..a7c8375 100644
+--- a/src/options.hpp
++++ b/src/options.hpp
+@@ -11,6 +11,11 @@ extern po::options_description all_opts; // can be used to extend the options
+ typedef struct
+ {
+     bool generate_connected = false;
++    int tauLB = 0, tauN = 0, tauFreq = 1;
++    long tauNodes = 100000;
++    bool f7Free = false;
++    bool tauBits = false;
++    int f7Freq = 1;
+     bool threeDecomposition = false;
+     string dimacsFileName;
+     string certificates;
+diff --git a/src/sms.cpp b/src/sms.cpp
+index 630e804..b376672 100644
+--- a/src/sms.cpp
++++ b/src/sms.cpp
+@@ -84,7 +84,11 @@ bool GraphSolver::checkPartiallyDefined(bool isFullyDefined)
+   {
+     PRINT_CURRENT_LINE
+     for (auto checker : this->partiallyDefinedGraphCheckers)
+-      checker->check(matrix, isFullyDefined);
++      if (checker->check(matrix, isFullyDefined))
++      {
++        addClause(graphHandler->theClauseThatBlocks(checker->pending), config.redundantPropClauses);
++        return false;
++      }
+ 
+     for (auto checker : this->complexPartiallyDefinedGraphCheckers)
+     {
+@@ -139,9 +143,15 @@ public:
+     start_time = clock();
+   }
+ 
++  unsigned polls = 0;
++  bool hit = false;
+   bool terminate() override
+   {
+-    return ((double)clock() - start_time) / CLOCKS_PER_SEC > timeout;
++    // J13 patch: clock() on every poll cost ~8% of the run; read it every 1024 polls
++    if (hit || (++polls & 1023))
++      return hit;
++    hit = ((double)clock() - start_time) / CLOCKS_PER_SEC > timeout;
++    return hit;
+   }
+ };
+ 

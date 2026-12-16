@@ -1,0 +1,14 @@
+[package]
+name = "singular-series"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+romanoff = { path = "../romanoff" }
+num-bigint = "0.4"
+num-integer = "0.1"
+
+[package.metadata.lab]
+public = true
