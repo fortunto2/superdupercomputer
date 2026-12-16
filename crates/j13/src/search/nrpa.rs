@@ -170,8 +170,8 @@ impl<S: IlsSink> Walker<'_, S> {
     fn candidates(&mut self, g: &Hypergraph, t: usize, prev: (u32, u32)) {
         let base = self.table.base();
         let total = base.count.max(1) as f64;
-        for v in 0..g.n {
-            self.share[v] = base.with_vertex(v) as f64 / total;
+        for (v, share) in self.share.iter_mut().enumerate().take(g.n) {
+            *share = base.with_vertex(v) as f64 / total;
         }
         if self.cur.steps.len() <= t {
             self.cur.steps.resize_with(t + 1, Step::default);
