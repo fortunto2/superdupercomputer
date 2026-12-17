@@ -1,0 +1,25 @@
+[package]
+name = "pfib"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+default-run = "pfib"
+
+[package.metadata.lab]
+public = true
+
+[features]
+pool = ["dep:duper"]
+
+[dependencies]
+duper = { package = "superdupercomputer", path = "../..", optional = true }
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+num-bigint = "0.4"
+
+[[bin]]
+name = "pfibpool"
+path = "src/bin/pfibpool.rs"
+required-features = ["pool"]
