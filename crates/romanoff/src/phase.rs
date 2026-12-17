@@ -1,4 +1,4 @@
-//! Clean-room verification of the 45a phase-retention refinement of S2026c.
+//! Verification of the 45a phase-retention refinement of S2026c.
 mod laws;
 mod moments;
 
