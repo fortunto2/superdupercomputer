@@ -79,6 +79,40 @@ parsing. To regenerate the manifest with both variables set, run
 `python3 crates/romanoff/src/profile_v2/generate_manifest.py` from the repository root.
 `solve` limits each profile product to 65,536 nonzero atoms.
 
+## Check the 45a phase-retention upper bound
+
+Download the four files from [romanoff-c45 v1.2.0](https://github.com/fortunto2/romanoff-c45/tree/v1.2.0/certs/c45-51-profile)
+into one directory. Keep the atoms compressed. From the Cargo workspace,
+replace `<dir>` with that directory and run
+
+```sh
+cargo run --release -p romanoff --bin romphase -- --data <dir>
+```
+
+The checker verifies
+Salavatov’s [S2026c] baseline, then applies Tiruviluamala’s [Tir2026-45a]
+phase refinement (331 mod 12 and 673 mod 48). Wright’s [NW2026] PR #996
+adds the joint event. Use `--no-joint` to omit it. Our checker replaces
+endpoint minima with a per-bin |·| enclosure, subtracting a Cauchy–Schwarz
+upper bound from a lower bound obtained by choosing one sign per bin.
+
+The checker pins all four files by SHA-256. It reconstructs the exact
+baseline from the binary64 values `a` and `b` in `result.json` under
+`runs.vec_400`. It trusts the upstream inputs, worker coverage and outward
+rounding without rerunning the worker. Set `ROMANOFF_C45_PROFILE` to the
+same directory for tests. When unset, data-dependent tests skip with a
+note visible with `-- --nocapture`.
+
+The default grid is 32768. Append `--grid 131072` for the finer grid.
+With the joint event enabled, the last four lines at G=131072 are
+
+```text
+joint contribution = 8501018476008775160593419339981540139026474643409925/29540957333635269425006034751289363826013061885278547869696 (>= 0.000000287770581704)
+reduction lower bound = 1062453524031900184855054273323370483043218358484678461/118163829334541077700024139005157455304052247541114191478784 (>= 0.000008991359961972)
+C45 upper bound = 57811966916019030028260781686030578237747017040031120541891/118163829334541077700024139005157455304052247541114191478784 (<= 0.489252652369143526)
+PASS
+```
+
 ## Sources and license
 
 The lower bound uses Tomar’s per-class second moments
